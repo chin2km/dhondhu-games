@@ -25,9 +25,12 @@ export function Home() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  // Most-played games float to the top (stable sort keeps the rest in order).
+  // Arcade games come first, then most-played (stable sort keeps the rest in order).
   const ordered = useMemo(
-    () => [...GAMES].sort((a, b) => (playCount[b.id] ?? 0) - (playCount[a.id] ?? 0)),
+    () => [...GAMES].sort(
+      (a, b) =>
+        Number(b.arcade ?? false) - Number(a.arcade ?? false) || (playCount[b.id] ?? 0) - (playCount[a.id] ?? 0),
+    ),
     [playCount],
   )
 

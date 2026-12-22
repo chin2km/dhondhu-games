@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Triplet</title>
+    <script src="../frame.js"></script>
+    <link rel="stylesheet" href="../frame.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="game.js"></script>
+  </head>
+  <body>
+    <main class="scene" data-scene="intro">
+<div class="tr">
+ <div class="tr-stack">
+  <div class="tr-hud">
+   <div class="tr-sc"><b class="tr-score" aria-label="Score">0</b><span class="tr-bestw">Best <i class="tr-best">0</i></span></div>
+   <div class="tr-nextw" title="Next card"><span class="tr-next" aria-label="Next card"></span></div>
+   <div class="tr-btns">
+    <button type="button" class="tr-btn" data-act="undo" aria-label="Undo" title="Undo (Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4.5 11.5 9 16"/><path d="M5 11.5h9.5a5 5 0 0 1 0 10H11"/></svg></button>
+    <button type="button" class="tr-btn" data-act="sound" aria-label="Sound" aria-pressed="true" title="Sound (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3.5L12 18V6L7.5 10Z"/><path class="tr-w1" d="M15.5 9.5a3.5 3.5 0 0 1 0 5"/><path class="tr-w2" d="M18 7a7 7 0 0 1 0 10"/><path class="tr-mx" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+    <button type="button" class="tr-btn" data-act="new" aria-label="New game" title="New game (N)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5"/><path d="M19.5 4v4.5H15"/></svg></button>
+   </div>
+  </div>
+  <div class="tr-tray" tabindex="0" role="application" aria-label="Triplet board. Swipe, drag or use the arrow keys.">
+   <div class="tr-slots" aria-hidden="true"></div>
+   <div class="tr-layer"></div>
+   <div class="tr-over" hidden>
+    <div class="tr-over-in">
+     <p class="tr-over-k">No more moves</p>
+     <p class="tr-over-s">0</p>
+     <p class="tr-over-n"></p>
+     <div class="tr-over-b"><button type="button" class="tr-again tr-back" data-act="undo">Undo move</button><button type="button" class="tr-again" data-act="new">Play again</button></div>
+    </div>
+   </div>
+  </div>
+ </div>
+ <div class="tr-fx" aria-hidden="true"></div>
+ <p class="tr-sr tr-live" aria-live="polite"></p>
+ <p class="tr-sr tr-desc"></p>
+</div>
+
+
+    </main>
+  </body>
+</html>

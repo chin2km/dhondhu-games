@@ -88,6 +88,14 @@ Every game is a component of type `({ onWin }: GameProps) => JSX`. It reads `lev
 and `world` from the store, calls `useStore().addStars(n)` as the child earns rewards,
 and calls `onWin()` when the round is complete (the host awards a win bonus + confetti).
 
+## Arcade games
+
+Tramlight, Haymaker GP, Ember Hop, 2048 and Triplet are self-contained pages in
+`public/arcade/<id>/`. They open in an iframe at `#/arcade/<id>`, so nothing is downloaded
+until one is opened. They keep their own scores and sound settings, and don't use stars,
+worlds or sizes. To add one, drop in its folder and add a card to `src/data/games.ts` with
+`arcade: true`.
+
 ## Adding a new game
 
 1. Add a folder `src/games/<id>/` with a `<Name>Game.tsx` implementing `GameProps`.

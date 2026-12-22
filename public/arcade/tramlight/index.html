@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tramlight</title>
+    <script src="../frame.js"></script>
+    <link rel="stylesheet" href="../frame.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="three.js"></script>
+    <script defer src="game.js"></script>
+  </head>
+  <body>
+    <main class="scene" data-scene="intro">
+<div class="tramlight" data-screen="loading">
+  <canvas tabindex="-1" aria-label="Tramlight, a three-track running game"></canvas>
+
+  <div class="layer hud" aria-hidden="false">
+    <div class="hud-left">
+      <div class="hud-score"><strong data-part="hud-score">0</strong><span data-part="hud-multiplier">×1</span></div>
+      <span class="hud-distance" data-part="hud-distance">0 m</span>
+      <div class="hud-powers" data-part="hud-powers"></div>
+    </div>
+    <div class="hud-line" data-part="hud-line" aria-hidden="true"></div>
+    <div class="hud-right">
+      <span class="hud-tokens"><i class="coin"></i><span data-part="hud-tokens">0</span></span>
+      <button type="button" class="round" data-part="pause-button" aria-label="Pause"></button>
+    </div>
+    <div class="hints" data-part="hints"><span><kbd>A</kbd><kbd>D</kbd> switch</span><span><kbd>W</kbd> jump</span><span><kbd>S</kbd> slide</span></div>
+  </div>
+  <div class="edge" aria-hidden="true"></div>
+  <div class="banner" data-part="banner" role="status"></div>
+  <div class="countdown" data-part="countdown" role="status"></div>
+
+  <div class="layer menu">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#c8f04b"/><path d="M8 33 17.500 14M20 33V14M32 33 22.500 14" stroke="#12160a" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="20" cy="9" r="3.600" fill="#12160a"/></svg>
+      <h1>Tramlight</h1>
+    </div>
+    <div class="corner">
+      <span class="hud-tokens"><i class="coin"></i><span data-part="purse">0</span></span>
+      <button type="button" class="round" data-part="fullscreen" aria-label="Full screen"></button>
+    </div>
+    <div class="sheet">
+      <div class="tabs" data-part="tabs" role="tablist"></div>
+      <div class="sheet-body" data-part="sheet-body"></div>
+      <div class="sheet-foot"><button type="button" class="button is-main is-large" data-part="play"><span>Run</span><kbd>Enter</kbd></button></div>
+    </div>
+  </div>
+
+  <div class="layer dialog pause"><div class="card" data-part="pause-body" role="dialog" aria-label="Paused"></div></div>
+  <div class="layer dialog over"><div class="card" data-part="over-body" role="dialog" aria-label="Run finished"></div></div>
+
+  <div class="layer loading">
+    <div><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#c8f04b"/><path d="M8 33 17.500 14M20 33V14M32 33 22.500 14" stroke="#12160a" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="20" cy="9" r="3.600" fill="#12160a"/></svg>
+    <strong>Tramlight</strong><i><b data-part="loading-bar"></b></i><span data-part="loading-text">Laying the tracks</span></div>
+  </div>
+  <div class="layer failed"><div class="card"><h2>The line is closed</h2><p data-part="failure"></p></div></div>
+  <div class="developer" data-part="developer" hidden></div>
+</div>
+
+
+    </main>
+  </body>
+</html>

@@ -13,7 +13,7 @@
 .balloon {
   position: absolute; bottom: -210px; border: none; padding: 0; cursor: pointer; background: none;
   width: 92px; height: 142px; display: block;
-  animation-name: floatUp; animation-timing-function: linear; animation-fill-mode: forwards;
+  animation-name: balloonUp; animation-timing-function: linear; animation-fill-mode: forwards;
   -webkit-tap-highlight-color: transparent;
 }
 .balloon .body {
@@ -32,7 +32,7 @@
   .balloon.wrong { animation: balloonNo .3s; }
   @keyframes balloonNo { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(.8) saturate(.6); } }
 }
-@keyframes floatUp {
+@keyframes balloonUp {
   0% { transform: translateY(0) translateX(0) rotate(-2deg); }
   50% { transform: translateY(-50vh) translateX(22px) rotate(2deg); }
   100% { transform: translateY(-108vh) translateX(0) rotate(-2deg); }

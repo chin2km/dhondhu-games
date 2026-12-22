@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import type { Level, WorldId } from '../state/store'
+import { Loading } from '../components/Loading'
 import { TopBar } from '../components/TopBar'
 import { WinOverlay } from '../components/WinOverlay'
 import { GAME_COMPONENTS } from '../games/registry'
@@ -111,7 +112,9 @@ export function GameHost() {
 
       <main className="stage">
         {GameComponent ? (
-          <GameComponent key={round} onWin={handleWin} award={award} continueToken={continueToken} />
+          <Suspense fallback={<Loading />}>
+            <GameComponent key={round} onWin={handleWin} award={award} continueToken={continueToken} />
+          </Suspense>
         ) : (
           <div className="coming">
             <div className="big-emoji">🤔</div>

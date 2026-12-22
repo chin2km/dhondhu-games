@@ -22,13 +22,15 @@ export function GameCard({ game, featured = false, index = 0 }: GameCardProps) {
       aria-label={`Play ${game.title}${stars ? `, ${stars} stars earned` : ''}`}
       onClick={() => {
         sound.click()
-        navigate(`/play/${game.id}`)
+        navigate(`/${game.arcade ? 'arcade' : 'play'}/${game.id}`)
       }}
     >
       {featured && <span className="fav-ribbon" aria-hidden="true">★ Most played</span>}
-      <span className="gcard-stars" aria-hidden="true">
-        <Star size={16} /> {stars}
-      </span>
+      {!game.arcade && (
+        <span className="gcard-stars" aria-hidden="true">
+          <Star size={16} /> {stars}
+        </span>
+      )}
       <span className="blob" aria-hidden="true" />
       <span className="gicon" aria-hidden="true">{game.icon}</span>
       <h3>{game.title}</h3>

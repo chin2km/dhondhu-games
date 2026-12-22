@@ -1,8 +1,11 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { Home } from './Home'
-import { GameHost } from './GameHost'
+import { Loading } from '../components/Loading'
 import { useStore } from '../state/store'
+
+const GameHost = lazy(() => import('./GameHost').then((m) => ({ default: m.GameHost })))
+const ArcadeHost = lazy(() => import('./ArcadeHost').then((m) => ({ default: m.ArcadeHost })))
 
 export function App() {
   const mode = useStore((s) => s.mode)
@@ -16,11 +19,14 @@ export function App() {
   // without needing server-side route rewrites.
   return (
     <HashRouter>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/play/:gameId" element={<GameHost />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <Suspense fallback={<Loading />}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/play/:gameId" element={<GameHost />} />
+          <Route path="/arcade/:gameId" element={<ArcadeHost />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
     </HashRouter>
   )
 }

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>2048</title>
+    <script src="../frame.js"></script>
+    <link rel="stylesheet" href="../frame.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="game.js"></script>
+  </head>
+  <body>
+    <main class="scene" data-scene="intro">
+<div class="pn">
+  <div class="pn-stage">
+    <div class="pn-bar">
+      <p class="pn-box"><span class="pn-box-label">Score</span><span class="pn-box-value" data-f="score">0</span><span class="pn-gain" data-f="gain" aria-hidden="true"></span></p>
+      <p class="pn-box"><span class="pn-box-label">Best</span><span class="pn-box-value" data-f="best">0</span></p>
+      <span class="pn-spacer"></span>
+      <button type="button" class="pn-btn pn-icon" data-do="sound" aria-pressed="false" aria-label="Sound" title="Sound is off. Turn it on (M)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.4 6.2h2.4L8 3.6v8.8L4.8 9.8H2.4z"/><path class="on" d="M10.4 5.8a3.2 3.2 0 0 1 0 4.4M12.1 4.1a5.6 5.6 0 0 1 0 7.8"/><path class="off" d="M10.6 6.3l3.2 3.4M13.8 6.3l-3.2 3.4"/></svg></button>
+      <button type="button" class="pn-btn" data-do="undo" title="Undo (Z or Cmd/Ctrl+Z)" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L2.8 6.7 6 9.9"/><path d="M3.2 6.7h6.1a3.6 3.6 0 0 1 0 7.2H6.6"/></svg><span class="pn-lbl">Undo</span></button>
+      <button type="button" class="pn-btn pn-primary" data-do="new" title="New game (N)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg><span class="pn-lbl">New</span></button>
+    </div>
+    <div class="pn-board" tabindex="0" role="application" aria-label="2048 board. Arrow keys slide the tiles, Z undoes, N starts a new game, M switches sound." aria-describedby="pn-live">
+      <div class="pn-cells" aria-hidden="true"></div>
+      <div class="pn-tiles" aria-hidden="true"></div>
+      <div class="pn-overlay" hidden>
+        <p class="pn-ov-title" data-f="ovt"></p>
+        <p class="pn-ov-text" data-f="ovx"></p>
+        <p class="pn-ov-btns"><button type="button" class="pn-btn" data-do="continue">Keep going</button><button type="button" class="pn-btn pn-primary" data-do="new">New game</button></p>
+      </div>
+    </div>
+  </div>
+  <p id="pn-live" class="pn-sr" aria-live="polite" data-f="live"></p>
+</div>
+
+
+    </main>
+  </body>
+</html>

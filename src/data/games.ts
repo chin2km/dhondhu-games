@@ -11,9 +11,16 @@ export interface GameDef {
   /** Arcade-style games that can resume in place when the player picks "Keep playing".
    *  (Round/puzzle games instead start a fresh round.) */
   endless?: boolean
+  /** Self-contained game served from public/arcade/<id>: listed first, no stars or themes. */
+  arcade?: boolean
 }
 
 export const GAMES: GameDef[] = [
+  { id: 'tramlight', title: 'Tramlight', tagline: 'Run, jump and slide past the trams!', icon: '🚋', accent: 'var(--mint)', tag: 'Runner', playable: true, arcade: true },
+  { id: 'haymaker-gp', title: 'Haymaker GP', tagline: 'Race karts, drift and use fun items!', icon: '🏁', accent: 'var(--berry)', tag: 'Racing', playable: true, arcade: true },
+  { id: 'ember-hop', title: 'Ember Hop', tagline: 'Help the little dragon hop and duck!', icon: '🐲', accent: 'var(--sun)', tag: 'Jumping', playable: true, arcade: true },
+  { id: '2048', title: '2048', tagline: 'Slide the tiles. Match the same numbers!', icon: '🧮', accent: 'var(--sky)', tag: 'Numbers', playable: true, arcade: true },
+  { id: 'triplet', title: 'Triplet', tagline: 'Slide the cards: 1 and 2 make 3!', icon: '🃏', accent: 'var(--grape)', tag: 'Numbers', playable: true, arcade: true },
   { id: 'memory', title: 'Memory Match', tagline: 'Flip the cards. Find the twins!', icon: '🧠', accent: 'var(--grape)', tag: 'Memory', playable: true },
   { id: 'bubble', title: 'Bubble Pop', tagline: 'Pop the bubbles — pop pop pop!', icon: '🫧', accent: 'var(--sky)', tag: 'Pop', playable: true, endless: true },
   { id: 'balloons', title: 'Pop the Balloons', tagline: 'Pop them before they float away!', icon: '🎈', accent: 'var(--berry)', tag: 'Reflex', playable: true, endless: true },
