@@ -93,8 +93,8 @@
 .button.is-large { width: 100%; min-height: 56px; font-size: 20px; font-weight: 750; padding: 0 20px; }
 .tramlight .button.is-quiet { color: var(--alarm); justify-self: start; }
 
-.line { display: grid; grid-template-columns: repeat(4, 1fr); position: relative; }
-.line::before { content: ''; position: absolute; top: 10px; left: 12px; right: calc(25% - 12px); height: 4px; border-radius: 2px; background: var(--softer); }
+.line { display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 16px; position: relative; }
+.line::before { content: ''; position: absolute; top: 10px; left: 12px; right: calc(16.667% - 12px); height: 4px; border-radius: 2px; background: var(--softer); }
 .stop { position: relative; display: grid; gap: 2px; align-content: start; padding: 0 6px 4px 0; }
 .stop i { width: 24px; height: 24px; margin-bottom: 8px; border-radius: 50%; border: 5px solid var(--swatch); background: var(--bg); display: grid; place-items: center; transition: background .15s; }
 .stop[aria-pressed='true'] i { background: var(--type); }
@@ -206,4 +206,6 @@
 @container (max-height: 520px) { .sheet { top: 76px; max-height: calc(100% - 88px); } }
 @media (pointer: coarse) { .tramlight .button kbd, .hints { display: none; } }
 @media (prefers-reduced-motion: reduce) { .tramlight *, .layer { transition-duration: .01ms !important; } }
+
+.line::before { display: none; }
 

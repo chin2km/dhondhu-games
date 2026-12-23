@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dustline</title>
+    <script src="../frame.js"></script>
+    <link rel="stylesheet" href="../frame.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="three.js"></script>
+    <script defer src="game.js"></script>
+  </head>
+  <body>
+    <main class="scene" data-scene="intro">
+<div class="dl-root" data-screen="title">
+  <canvas class="dl-canvas" aria-label="3D racing view"></canvas>
+  <div class="dl-hud" hidden>
+    <div class="dl-hud-tl">
+      <div class="dl-pos"><b data-ref="pos">1</b><span data-ref="posOf">/6</span></div>
+      <div class="dl-lap" data-ref="lap">LAP 1/3</div>
+      <div class="dl-time" data-ref="time">0:00.00</div>
+      <div class="dl-goal" data-ref="goal"></div>
+    </div>
+    <canvas class="dl-map" width="200" height="200" aria-label="Track map"></canvas>
+    <div class="dl-hud-b">
+      <div class="dl-speed"><b data-ref="speed">0</b><span>km/h</span><i data-ref="gear">N</i></div>
+      <div class="dl-nos"><div class="dl-nos-fill" data-ref="nos"></div><span>NITRO</span></div>
+    </div>
+    <div class="dl-banner" data-ref="banner"></div>
+    <div class="dl-count" data-ref="count"></div>
+    <button class="dl-pausebtn" data-ref="pausebtn" aria-label="Pause"><svg class="dl-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5v9M10.5 3.5v9"/></svg></button>
+    <div class="dl-touch">
+      <div class="dl-tl">
+        <button data-touch="left" aria-label="Steer left"><svg class="dl-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button>
+        <button data-touch="right" aria-label="Steer right"><svg class="dl-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>
+      </div>
+      <div class="dl-tr">
+        <button data-touch="brake" aria-label="Brake">BRAKE</button>
+        <button data-touch="drift" aria-label="Drift">DRIFT</button>
+        <button data-touch="nitro" class="dl-tn" aria-label="Nitro">NOS</button>
+      </div>
+    </div>
+  </div>
+  <div class="dl-screen" data-panel="title">
+    <div class="dl-title-wrap">
+      <div class="dl-kick">Open-road arcade racing</div>
+      <h1 class="dl-logo"><span>DUST</span><span>LINE</span></h1>
+      <p class="dl-tag">Five circuits, from red canyon to rain-soaked Tokyo backstreets. Thirty career events. Drift to fill your nitro, fly off ramps, and shove rivals into the wall.</p>
+      <div class="dl-menu">
+        <button class="dl-btn dl-primary" data-go="career"><span>Career</span><svg class="dl-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>
+        <button class="dl-btn" data-go="quick"><span>Quick race</span><svg class="dl-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>
+        <button class="dl-btn" data-go="garage"><span>Garage</span><svg class="dl-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>
+        <button class="dl-btn" data-go="settings"><span>Settings</span><svg class="dl-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>
+      </div>
+      <div class="dl-wallet"><span data-ref="tStars">★ 0</span><span data-ref="tCash">$0</span></div>
+      <p class="dl-keys">Arrows or WASD steer · Space drift · Shift nitro · Down brake · Esc pause · C camera · R back on track · Gamepad and touch work too</p>
+    </div>
+    <button class="dl-fs" data-ref="fs" aria-label="Fullscreen"><svg class="dl-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>
+  </div>
+  <div class="dl-screen" data-panel="career" hidden>
+    <div class="dl-top"><button class="dl-back" data-go="title"><svg class="dl-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>Back</button><h2>Career</h2><div class="dl-wallet"><span data-ref="cStars">★ 0</span><span data-ref="cCash">$0</span></div></div>
+    <div class="dl-tabs" data-ref="tabs" role="tablist"></div>
+    <div class="dl-chapter-head"><div data-ref="chName" class="dl-ch-name"></div><div data-ref="chDesc" class="dl-ch-desc"></div></div>
+    <div class="dl-events" data-ref="events"></div>
+  </div>
+  <div class="dl-screen" data-panel="garage" hidden>
+    <div class="dl-top"><button class="dl-back" data-go="back"><svg class="dl-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>Back</button><h2>Garage</h2><div class="dl-wallet"><span data-ref="gCash">$0</span></div></div>
+    <div class="dl-garage">
+      <div class="dl-gcard">
+        <div class="dl-carnav"><button class="dl-btn dl-sm" data-ref="gPrev" aria-label="Previous car"><svg class="dl-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button><div><div class="dl-cls" data-ref="gCls"></div><div class="dl-cname" data-ref="gName"></div></div><button class="dl-btn dl-sm" data-ref="gNext" aria-label="Next car"><svg class="dl-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button></div>
+        <div class="dl-gdesc" data-ref="gDesc"></div>
+        <div class="dl-stats" data-ref="gStats"></div>
+        <div class="dl-pr">Performance rating <b data-ref="gPR">0</b></div>
+        <div class="dl-ups" data-ref="gUps"></div>
+        <div class="dl-paints" data-ref="gPaints"></div>
+        <button class="dl-btn dl-primary dl-wide" data-ref="gAction">Select</button>
+      </div>
+    </div>
+  </div>
+  <div class="dl-screen" data-panel="brief" hidden>
+    <div class="dl-top"><button class="dl-back" data-go="career"><svg class="dl-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>Back</button><h2 data-ref="bType">Race</h2><div></div></div>
+    <div class="dl-briefcard">
+      <div class="dl-kick" data-ref="bWhere"></div>
+      <div class="dl-bname" data-ref="bName"></div>
+      <p data-ref="bText"></p>
+      <div class="dl-tracks" data-ref="bTracks" role="group" aria-label="Track" hidden></div>
+      <div class="dl-facts" data-ref="bFacts"></div>
+      <div class="dl-bcar">Your car: <b data-ref="bCar"></b> · rating <b data-ref="bPR"></b> <span data-ref="bWarn" class="dl-warn"></span></div>
+      <div class="dl-menu dl-row"><button class="dl-btn dl-primary" data-ref="bGo">Start</button><button class="dl-btn" data-go="garage">Garage</button></div>
+    </div>
+  </div>
+  <div class="dl-screen" data-panel="settings" hidden>
+    <div class="dl-top"><button class="dl-back" data-go="title"><svg class="dl-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>Back</button><h2>Settings</h2><div></div></div>
+    <div class="dl-briefcard dl-set">
+      <label><span>Engine sound and effects</span><input class="dl-switch" type="checkbox" data-choice="dl-sound" data-set="sound"></label>
+      <label><span>Auto accelerate, like most mobile racers</span><input class="dl-switch" type="checkbox" data-choice="dl-auto" data-set="autoAccel"></label>
+      <label><span>Graphics</span><span class="dl-select"><select data-choice="dl-quality" data-set="quality"><option value="high">High: glow, shadows, full resolution</option><option value="medium">Medium: glow and shadows</option><option value="low">Low: fast on any laptop</option></select><svg class="dl-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></span></label>
+      <label><span>Camera</span><span class="dl-select"><select data-choice="dl-cam" data-set="camera"><option value="chase">Chase</option><option value="far">Far chase</option><option value="hood">Hood</option></select><svg class="dl-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></span></label>
+      <button class="dl-btn dl-danger" data-ref="reset">Reset career progress</button>
+    </div>
+  </div>
+  <div class="dl-screen" data-panel="results" hidden>
+    <div class="dl-briefcard dl-res">
+      <div class="dl-kick" data-ref="rKick">Result</div>
+      <div class="dl-rbig" data-ref="rBig">1st</div>
+      <div class="dl-rstars" data-ref="rStars"></div>
+      <div class="dl-facts" data-ref="rFacts"></div>
+      <div class="dl-menu dl-row"><button class="dl-btn dl-primary" data-ref="rNext">Continue</button><button class="dl-btn" data-ref="rRetry">Retry</button></div>
+    </div>
+  </div>
+  <div class="dl-screen" data-panel="pause" hidden>
+    <div class="dl-briefcard dl-res">
+      <div class="dl-rbig">Paused</div>
+      <div class="dl-menu"><button class="dl-btn dl-primary" data-ref="pResume">Resume</button><button class="dl-btn" data-ref="pRestart">Restart</button><button class="dl-btn" data-ref="pQuit">Quit event</button></div>
+    </div>
+  </div>
+  <div class="dl-flash" data-ref="flash"></div>
+</div>
+
+
+    </main>
+  </body>
+</html>

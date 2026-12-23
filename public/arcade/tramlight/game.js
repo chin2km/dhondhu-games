@@ -136,7 +136,7 @@ var Tramlight = (() => {
     { key: "first", name: "First departure", text: "Finish a run", reward: 50, metric: "runs", goal: 1 },
     { key: "kilometre", name: "Kilometre club", text: "Run 1,000 m in one go", reward: 100, metric: "bestDistance", goal: 1e3 },
     { key: "change", name: "Change here", text: "Reach a second world", reward: 100, metric: "worldsSeen", goal: 2 },
-    { key: "line", name: "End of the line", text: "See all four worlds", reward: 300, metric: "worldsSeen", goal: 4 },
+    { key: "line", name: "End of the line", text: "See all six worlds", reward: 300, metric: "worldsSeen", goal: 6 },
     { key: "purse", name: "Full purse", text: "Collect 1,000 tokens in total", reward: 200, metric: "tokens", goal: 1e3 },
     { key: "nerve", name: "Steady nerve", text: "Make 50 close calls in total", reward: 200, metric: "closeCalls", goal: 50 },
     { key: "crew", name: "Whole crew", text: "Unlock every runner", reward: 300, metric: "runnersOwned", goal: 4 },
@@ -154,9 +154,11 @@ var Tramlight = (() => {
     topSpeed: 32,
     speedGrowthDistance: 2600,
     laneChangeSeconds: 0.17,
-    gravity: 42,
-    jumpVelocity: 13,
-    highstepVelocity: 17,
+    riseGravity: 38,
+    fallGravity: 47.1,
+    jumpVelocity: 12.4,
+    highstepVelocity: 16.17,
+    laneQuickening: 0.16,
     diveVelocity: -26,
     slideSeconds: 0.62,
     jumpBufferSeconds: 0.13,
@@ -184,7 +186,9 @@ var Tramlight = (() => {
   var chunkLength = 30;
   var chunksPerWorld = 24;
   var worldLength = chunkLength * chunksPerWorld;
-  var worldCount = 4;
+  var worldCount = 6;
+  var route = [0, 4, 1, 5, 2, 3];
+  var routeStep = (world, steps) => route[(route.indexOf(world) + steps) % route.length];
   var laneToX = (lane) => (lane - 1) * laneWidth;
   function speedAt(runDistance) {
     const { startSpeed, topSpeed, speedGrowthDistance } = movement;
@@ -199,7 +203,9 @@ var Tramlight = (() => {
     { root: 57, tempo: 112, chords: [[0, 4, 7, 11], [5, 9, 12, 16], [2, 5, 9, 12], [7, 11, 14, 17]], lead: [12, -1, 16, 14, -1, 11, 12, -1, 7, -1, 11, 9, -1, 7, 4, -1] },
     { root: 55, tempo: 106, chords: [[0, 3, 7, 10], [8, 12, 15, 19], [3, 7, 10, 14], [10, 14, 17, 20]], lead: [15, -1, 14, 10, -1, 12, -1, 7, 10, -1, 12, -1, 14, 12, 10, -1] },
     { root: 53, tempo: 124, chords: [[0, 3, 7, 14], [8, 12, 15, 19], [5, 8, 12, 15], [7, 10, 14, 17]], lead: [12, 12, -1, 15, -1, 14, 12, -1, 19, -1, 15, 14, -1, 12, 10, -1] },
-    { root: 50, tempo: 116, chords: [[0, 4, 7, 10], [10, 14, 17, 21], [5, 9, 12, 15], [0, 4, 7, 14]], lead: [7, -1, 10, 12, -1, 16, -1, 14, 12, 10, -1, 7, -1, 4, 7, -1] }
+    { root: 50, tempo: 116, chords: [[0, 4, 7, 10], [10, 14, 17, 21], [5, 9, 12, 15], [0, 4, 7, 14]], lead: [7, -1, 10, 12, -1, 16, -1, 14, 12, 10, -1, 7, -1, 4, 7, -1] },
+    { root: 54, tempo: 128, chords: [[0, 3, 7, 10], [5, 8, 12, 15], [8, 12, 15, 19], [10, 14, 17, 19]], lead: [12, 15, -1, 17, 19, -1, 17, 15, -1, 12, 10, -1, 12, -1, 15, -1] },
+    { root: 52, tempo: 102, chords: [[0, 4, 7, 9], [5, 9, 12, 16], [9, 12, 16, 19], [7, 11, 14, 16]], lead: [16, -1, -1, 12, 14, -1, 9, -1, 12, -1, 7, 9, -1, -1, 4, -1] }
   ];
   var frequencyOf = (note) => 440 * 2 ** ((note - 69) / 12);
   var AudioEngine = class {
@@ -269,7 +275,7 @@ var Tramlight = (() => {
       if (!context || context.state !== "running") return;
       if (this.nextStepAt < context.currentTime) this.nextStepAt = context.currentTime + 0.03;
       while (this.nextStepAt < context.currentTime + 0.16) {
-        const song = songs[this.world];
+        const song = songs[this.world % songs.length];
         this.playStep(song, this.nextStepAt);
         const swing = this.stepIndex % 2 ? 0.94 : 1.06;
         this.nextStepAt += 60 / (song.tempo + this.intensity * 14) / 4 * swing;
@@ -615,7 +621,7 @@ var Tramlight = (() => {
         save();
       },
       chooseStart(world) {
-        if (data.worldsReached.includes(world)) {
+        if (data.worldsReached.includes(world) || worlds[world].isOpen) {
           data.startWorld = world;
           save();
         }
@@ -777,7 +783,7 @@ var Tramlight = (() => {
   var THREE2 = __toESM(require_three());
   var import_BufferGeometryUtils = __toESM(require_three());
   var import_RoundedBoxGeometry = __toESM(require_three());
-  var patternCodes = { plain: 0, windows: 1, ballast: 2, water: 3, grain: 4 };
+  var patternCodes = { plain: 0, windows: 1, ballast: 2, water: 3, grain: 4, asphalt: 5, foliage: 6 };
   var matrix = new THREE2.Matrix4();
   var quaternion = new THREE2.Quaternion();
   var euler = new THREE2.Euler();
@@ -791,7 +797,7 @@ var Tramlight = (() => {
       if (geometry !== source) source.dispose();
       for (const name of Object.keys(geometry.attributes)) if (name !== "position" && name !== "normal") geometry.deleteAttribute(name);
       const { at = [0, 0, 0], turn = [0, 0, 0], scale = [1, 1, 1], glow = 0, pattern = "plain" } = finish2;
-      quaternion.setFromEuler(euler.set(...turn));
+      quaternion.setFromEuler(euler.set(turn[0], turn[1], turn[2], turn[3] ?? "XYZ"));
       matrix.compose(new THREE2.Vector3(...at), quaternion, new THREE2.Vector3(...scale));
       geometry.applyMatrix4(matrix);
       const count = geometry.attributes.position.count;
@@ -845,51 +851,123 @@ var Tramlight = (() => {
       name: "Lantern Quay",
       line: "Harbour terraces",
       swatch: "#3aa7d8",
-      day: { skyTop: "#2b78dc", skyHorizon: "#bfe4f4", sun: "#fff0d2", sunPower: 3.1, fillSky: "#bfe0ff", fillGround: "#b89a80", fillPower: 1.25, night: 0 },
-      night: { skyTop: "#070f2c", skyHorizon: "#2d4f8e", sun: "#a9c4ff", sunPower: 2.3, fillSky: "#8fa9ec", fillGround: "#5c5470", fillPower: 2.1, night: 1 }
+      sunAt: [-0.55, 0.62, -0.32],
+      wet: 0.12,
+      dapple: 0,
+      fog: [78, 215],
+      day: { skyTop: "#2b78dc", skyHorizon: "#bfe4f4", sun: "#fff0d2", sunPower: 3.3, fillSky: "#bfe0ff", fillGround: "#b89a80", fillPower: 1, night: 0 },
+      night: { skyTop: "#070f2c", skyHorizon: "#2d4f8e", sun: "#a9c4ff", sunPower: 2.3, fillSky: "#8fa9ec", fillGround: "#5c5470", fillPower: 1.75, night: 1 }
     },
     {
       name: "Fernway",
       line: "Garden domes",
       swatch: "#43b581",
-      day: { skyTop: "#2a94cc", skyHorizon: "#dcf3cf", sun: "#fff2bd", sunPower: 3.1, fillSky: "#d3f3e2", fillGround: "#7f9460", fillPower: 1.2, night: 0 },
-      night: { skyTop: "#04181d", skyHorizon: "#1f6462", sun: "#a5f0dc", sunPower: 2.1, fillSky: "#7fcabf", fillGround: "#465c4a", fillPower: 2, night: 1 }
+      sunAt: [0.42, 0.8, 0.3],
+      wet: 0,
+      dapple: 0.35,
+      fog: [74, 210],
+      day: { skyTop: "#2a94cc", skyHorizon: "#dcf3cf", sun: "#fff2bd", sunPower: 3.3, fillSky: "#d3f3e2", fillGround: "#7f9460", fillPower: 0.95, night: 0 },
+      night: { skyTop: "#04181d", skyHorizon: "#1f6462", sun: "#a5f0dc", sunPower: 2.1, fillSky: "#7fcabf", fillGround: "#465c4a", fillPower: 1.7, night: 1 }
     },
     {
       name: "Neon Exchange",
       line: "Tower district",
       swatch: "#9a6bff",
-      day: { skyTop: "#4a55cf", skyHorizon: "#ffc9b5", sun: "#ffd2a6", sunPower: 2.9, fillSky: "#c9c4ff", fillGround: "#9a7a92", fillPower: 1.2, night: 0.35 },
-      night: { skyTop: "#0c0726", skyHorizon: "#6d2f92", sun: "#c7a4ff", sunPower: 2.2, fillSky: "#a48cf0", fillGround: "#5d4080", fillPower: 2.1, night: 1 }
+      sunAt: [0.5, 0.4, -0.72],
+      wet: 0.35,
+      dapple: 0,
+      fog: [70, 205],
+      day: { skyTop: "#4a55cf", skyHorizon: "#ffc9b5", sun: "#ffd2a6", sunPower: 3.1, fillSky: "#c9c4ff", fillGround: "#9a7a92", fillPower: 0.95, night: 0.35 },
+      night: { skyTop: "#0c0726", skyHorizon: "#6d2f92", sun: "#c7a4ff", sunPower: 2.2, fillSky: "#a48cf0", fillGround: "#5d4080", fillPower: 1.75, night: 1 }
     },
     {
       name: "Saffron Gap",
       line: "Canyon viaduct",
       swatch: "#f08a45",
-      day: { skyTop: "#2f82c6", skyHorizon: "#ffdfae", sun: "#ffe0a0", sunPower: 3.3, fillSky: "#ffe6c4", fillGround: "#b06a40", fillPower: 1.15, night: 0 },
-      night: { skyTop: "#150c30", skyHorizon: "#93425a", sun: "#ffb7a0", sunPower: 2.4, fillSky: "#c092c4", fillGround: "#7a4a44", fillPower: 2, night: 1 }
+      sunAt: [-0.6, 0.5, 0.42],
+      wet: 0,
+      dapple: 0,
+      fog: [80, 220],
+      day: { skyTop: "#2f82c6", skyHorizon: "#ffdfae", sun: "#ffe0a0", sunPower: 3.5, fillSky: "#ffe6c4", fillGround: "#b06a40", fillPower: 0.9, night: 0 },
+      night: { skyTop: "#150c30", skyHorizon: "#93425a", sun: "#ffb7a0", sunPower: 2.4, fillSky: "#c092c4", fillGround: "#7a4a44", fillPower: 1.7, night: 1 }
+    },
+    {
+      name: "Kanda Lights",
+      line: "Dense Tokyo street",
+      swatch: "#ff4f7f",
+      isOpen: true,
+      sunAt: [0.38, 0.5, -0.66],
+      wet: 0.85,
+      dapple: 0,
+      fog: [58, 190],
+      day: { skyTop: "#3b3f8f", skyHorizon: "#ffb59a", sun: "#ffc79a", sunPower: 2.6, fillSky: "#b9b6ee", fillGround: "#7f6a86", fillPower: 0.95, night: 0.55 },
+      night: { skyTop: "#060618", skyHorizon: "#4a2a6a", sun: "#b9b4ff", sunPower: 1.9, fillSky: "#8f86e0", fillGround: "#5a3f70", fillPower: 1.7, night: 1 }
+    },
+    {
+      name: "Emerald Hollow",
+      line: "Dense jungle track",
+      swatch: "#2fae6a",
+      isOpen: true,
+      sunAt: [-0.3, 0.88, -0.2],
+      wet: 0.25,
+      dapple: 1,
+      fog: [42, 165],
+      day: { skyTop: "#3c9fb8", skyHorizon: "#d6efb6", sun: "#fff4c2", sunPower: 3.6, fillSky: "#bfe8b8", fillGround: "#4f6a3a", fillPower: 0.85, night: 0 },
+      night: { skyTop: "#03151a", skyHorizon: "#175248", sun: "#9eeadf", sunPower: 2, fillSky: "#66b8a4", fillGround: "#2f4a38", fillPower: 1.6, night: 1 }
     }
   ];
   var middle = -chunkLength / 2;
   var bothSides = [-1, 1];
-  function layTrack({ body, detail }, bed, width = 9.4) {
-    body.box({ size: [width, 0.5, chunkLength], at: [0, -0.33, middle], color: bed, pattern: "ballast" });
+  function layTrack({ body, detail }, bed, width = 9.4, options = {}) {
+    const { pattern = "ballast", sleeper = "#8d8378", isPaved = false, hasShoulders = false } = options;
+    body.box({ size: [width, 0.5, chunkLength], at: [0, -0.33, middle], color: bed, pattern });
+    if (hasShoulders) {
+      for (const side of bothSides) body.box({ size: [1.3, 0.5, chunkLength], at: [side * (width / 2 + 0.35), -0.56, middle], turn: [0, 0, side * -0.5], color: bed, pattern });
+    }
     for (let lane = 0; lane < 3; lane += 1) {
       const x = laneToX(lane);
-      for (const side of bothSides) body.box({ size: [0.09, 0.13, chunkLength], at: [x + side * 0.72, 0.02, middle], color: "#c3ccd6" });
+      for (const side of bothSides) {
+        const rail = x + side * 0.72;
+        if (isPaved) {
+          detail.box({ size: [0.22, 0.02, chunkLength], at: [rail, -0.078, middle], color: "#2c2e37" });
+          body.box({ size: [0.07, 0.035, chunkLength], at: [rail, -0.068, middle], color: "#cfd6de" });
+        } else {
+          body.box({ size: [0.16, 0.03, chunkLength], at: [rail, -0.005, middle], color: "#5d5148" });
+          body.box({ size: [0.04, 0.1, chunkLength], at: [rail, 0.05, middle], color: "#6f6259" });
+          body.box({ size: [0.075, 0.045, chunkLength], at: [rail, 0.118, middle], color: "#d9e0e8" });
+        }
+      }
+      if (isPaved) continue;
       for (let index = 0; index < 20; index += 1) {
-        detail.box({ size: [2, 0.1, 0.42], at: [x, -0.06, -0.75 - index * 1.5], color: "#6b5a52" });
+        const at = -0.75 - index * 1.5;
+        detail.box({ size: [2.05, 0.13, 0.3], at: [x, -0.07, at], color: sleeper, pattern: "grain" });
+        for (const side of bothSides) detail.box({ size: [0.27, 0.035, 0.2], at: [x + side * 0.72, 0.006, at], color: "#3f3a38" });
       }
     }
   }
   function layPoles({ body, detail }, color, lamp) {
+    const at = -4;
     for (const side of bothSides) {
-      body.tube({ radius: 0.13, topRadius: 0.09, height: 9.4, at: [side * 5.1, 4.6, -4], color, sides: 7 });
-      detail.box({ size: [1.5, 0.1, 0.2], at: [side * 4.5, 5.2, -4], color });
-      detail.box({ size: [0.75, 0.09, 0.3], at: [side * 4.1, 5.12, -4], color: lamp, glow: 1.5 });
+      body.box({ size: [0.72, 0.3, 0.72], at: [side * 5.1, 0.05, at], color: "#8b8f96", pattern: "grain" });
+      body.box({ size: [0.22, 9.4, 0.3], at: [side * 5.1, 4.7, at], color });
+      for (const edge of bothSides) body.box({ size: [0.34, 9.4, 0.045], at: [side * 5.1, 4.7, at + edge * 0.15], color });
+      detail.box({ size: [1.95, 0.08, 0.08], at: [side * 4.2, 7.25, at], turn: [0, 0, side * -0.42], color });
+      detail.box({ size: [1.7, 0.08, 0.08], at: [side * 4.3, 6.85, at], color });
+      detail.tube({ radius: 0.07, height: 0.34, sides: 8, at: [side * 3.42, 6.85, at], turn: [0, 0, Math.PI / 2], color: "#8a4634" });
+      detail.box({ size: [1.5, 0.1, 0.16], at: [side * 4.45, 5.25, at], color });
+      detail.box({ size: [0.84, 0.1, 0.36], bevel: 0.04, at: [side * 3.95, 5.17, at], color: "#30343c" });
+      detail.box({ size: [0.64, 0.03, 0.24], at: [side * 3.95, 5.1, at], color: lamp, glow: 1.7 });
     }
-    body.box({ size: [10.4, 0.2, 0.2], at: [0, 9.3, -4], color });
-    for (let lane = 0; lane < 3; lane += 1) detail.box({ size: [0.035, 0.035, chunkLength], at: [laneToX(lane), 8.6, middle], color: "#39414d" });
+    body.box({ size: [10.4, 0.14, 0.14], at: [0, 9.3, at], color });
+    body.box({ size: [10.4, 0.1, 0.1], at: [0, 8.86, at], color });
+    for (let brace = 0; brace < 8; brace += 1) detail.box({ size: [0.06, 0.6, 0.06], at: [-4.55 + brace * 1.3, 9.08, at], turn: [0, 0, brace % 2 ? 0.62 : -0.62], color });
+    for (let lane = 0; lane < 3; lane += 1) {
+      const x = laneToX(lane);
+      detail.box({ size: [0.03, 0.03, chunkLength], at: [x, 8.3, middle], color: "#2e343d" });
+      detail.box({ size: [0.03, 0.03, chunkLength], at: [x, 8.7, middle], color: "#2e343d" });
+      for (let drop = 0; drop < 5; drop += 1) detail.box({ size: [0.02, 0.4, 0.02], at: [x, 8.5, -1 - drop * 6], color: "#2e343d" });
+      detail.tube({ radius: 0.05, height: 0.2, sides: 6, at: [x, 8.78, at], color: "#8a4634" });
+    }
   }
   function layHouse(parts, options) {
     const { body, detail, random } = parts;
@@ -898,13 +976,23 @@ var Tramlight = (() => {
     body.box({ size: [depth, height, width], at: [x, height / 2 - 0.4, at], color: wall, pattern: "windows" });
     if (random.chance(0.55)) {
       body.tube({ radius: width * 0.72, topRadius: 0.05, height: 2.6, sides: 4, turn: [0, Math.PI / 4, 0], scale: [depth / width, 1, 1], at: [x, height + 0.85, at], color: roof });
+      body.box({ size: [0.6, 1.7, 0.6], at: [x + side * depth * 0.2, height + 1.1, at + width * 0.22], color: "#b9654d", pattern: "grain" });
     } else {
       body.box({ size: [depth + 0.5, 0.45, width + 0.3], at: [x, height - 0.3, at], color: roof });
       body.tube({ radius: 0.9, height: 1.5, sides: 9, at: [x + side, height + 0.6, at + 1], color: "#e9e3d8" });
+      for (const edge of bothSides) detail.box({ size: [0.08, 0.8, 0.08], at: [x + side + edge * 0.6, height + 0.1, at + 1], color: "#5a5f6e" });
     }
     const front = side * 7.3;
+    detail.box({ size: [0.22, 0.3, width + 0.1], at: [front, height - 0.95, at], color: roof });
     detail.box({ size: [1.5, 0.12, width * 0.76], at: [front - side * 0.5, 3, at], turn: [0, 0, side * 0.24], color: random.pick(["#ff7d5c", "#ffd166", "#f4f1ea", "#4cc9b0"]) });
     detail.box({ size: [0.1, 1.9, width * 0.62], at: [front, 1.5, at], color: "#ffd9a0", glow: 0.55 });
+    detail.box({ size: [0.14, 2.2, 0.9], at: [front - side * 0.02, 0.9, at + width * 0.36], color: "#5b3f33" });
+    for (let level = 5.6; level < height - 2.4; level += 4.2) {
+      if (!random.chance(0.6)) continue;
+      detail.box({ size: [0.7, 0.08, width * 0.5], at: [front - side * 0.3, level, at], color: "#e8e2d6" });
+      detail.box({ size: [0.04, 0.62, width * 0.5], at: [front - side * 0.63, level + 0.35, at], color: "#39414d" });
+      detail.rock({ radius: 0.28, detail: 0, at: [front - side * 0.4, level + 0.3, at + width * 0.16], color: "#58ab5a", pattern: "foliage" });
+    }
   }
   var buildQuay = (parts) => {
     const { body, detail, random } = parts;
@@ -928,14 +1016,23 @@ var Tramlight = (() => {
     body.box({ size: [15, random.between(18, 27), 13], at: [27, 9, middle + 4], color: "#c6d2dd", pattern: "windows" });
     body.box({ size: [130, 0.2, chunkLength], at: [-71, -2.6, middle], color: "#2f9fc4", pattern: "water" });
     body.box({ size: [2.4, 3, chunkLength], at: [-5.9, -1.7, middle], color: "#cbbfae", pattern: "grain" });
-    for (let index = 0; index < 6; index += 1) detail.tube({ radius: 0.16, height: 1, sides: 7, at: [-6.7, 0.2, -2.5 - index * 5], color: "#2f4858" });
+    for (let index = 0; index < 6; index += 1) {
+      detail.tube({ radius: 0.16, height: 1, sides: 7, at: [-6.7, 0.2, -2.5 - index * 5], color: "#2f4858" });
+      detail.ball({ radius: 0.2, detail: 8, at: [-6.7, 0.75, -2.5 - index * 5], color: "#2f4858" });
+    }
     detail.box({ size: [0.09, 0.09, chunkLength], at: [-6.7, 0.66, middle], color: "#f2efe6" });
+    detail.box({ size: [0.06, 0.06, chunkLength], at: [-6.7, 0.36, middle], color: "#f2efe6" });
     const boat = random.between(-24, -8);
     const hull = random.pick(["#ff6b5a", "#f4f1ea", "#ffc145"]);
     body.box({ size: [3, 1.5, 8], bevel: 0.5, at: [-14, -1.7, boat], color: hull });
     body.box({ size: [2, 1.5, 3], bevel: 0.2, at: [-14, -0.4, boat + 0.8], color: "#f7f4ec" });
+    detail.box({ size: [2.05, 0.6, 2.2], at: [-14, -0.2, boat + 0.8], color: "#1c2c3c" });
     body.tube({ radius: 0.09, height: 7, sides: 6, at: [-14, 2.5, boat - 1], color: "#6b4d3c" });
     detail.ball({ radius: 0.28, at: [-14, 5.9, boat - 1], color: "#ffd68a", glow: 2, detail: 8 });
+    for (let buoy = 0; buoy < 2; buoy += 1) {
+      const at = -random.between(2, 28);
+      detail.ball({ radius: 0.5, detail: 8, at: [-random.between(22, 44), -2.4, at], color: "#ff6b5a" });
+    }
     if (random.chance(0.6)) {
       const crane = random.between(-22, -10);
       for (const offset of [-2.2, 2.2]) body.box({ size: [0.7, 19, 0.7], at: [-33, 6.5, crane + offset], color: "#ff8552" });
@@ -945,30 +1042,38 @@ var Tramlight = (() => {
       body.box({ size: [2.6, 2.6, 6], at: [-19, 7.4, crane], color: "#3f8fc7" });
     }
   };
+  var leafTones = ["#4fae5b", "#7cc355", "#2f8f63", "#a4cf52", "#f29a6b"];
   function layTree({ body, random }, x, at, size) {
-    const leaves = random.pick(["#4fae5b", "#7cc355", "#2f8f63", "#a4cf52", "#f29a6b"]);
-    body.tube({ radius: 0.32 * size, topRadius: 0.16 * size, height: 4.6 * size, sides: 7, at: [x, 2 * size - 0.4, at], color: "#7a5641" });
-    body.rock({ radius: 2 * size, at: [x, 5 * size, at], scale: [1, 0.86, 1], color: leaves });
-    body.rock({ radius: 1.45 * size, at: [x + size, 6.2 * size, at + 0.7 * size], color: leaves });
-    body.rock({ radius: 1.3 * size, at: [x - 1.1 * size, 5.9 * size, at - 0.6 * size], color: leaves });
+    const leaves = random.pick(leafTones);
+    body.tube({ radius: 0.34 * size, topRadius: 0.16 * size, height: 4.6 * size, sides: 8, at: [x, 2 * size - 0.4, at], color: "#7a5641", pattern: "grain" });
+    body.tube({ radius: 0.55 * size, topRadius: 0.3 * size, height: 0.7 * size, sides: 8, at: [x, -0.1, at], color: "#6c4b39", pattern: "grain" });
+    body.rock({ radius: 2 * size, at: [x, 5 * size, at], scale: [1, 0.86, 1], color: leaves, pattern: "foliage" });
+    body.rock({ radius: 1.45 * size, at: [x + size, 6.2 * size, at + 0.7 * size], color: leaves, pattern: "foliage" });
+    body.rock({ radius: 1.3 * size, at: [x - 1.1 * size, 5.9 * size, at - 0.6 * size], color: leaves, pattern: "foliage" });
+    body.rock({ radius: 1.2 * size, at: [x + 0.3 * size, 4.6 * size, at - 1.3 * size], color: leaves, pattern: "foliage" });
+    body.rock({ radius: 1.1 * size, at: [x - 0.5 * size, 4.4 * size, at + 1.3 * size], color: leaves, pattern: "foliage" });
   }
   var buildFernway = (parts) => {
     const { body, detail, random } = parts;
-    layTrack(parts, "#93917c");
+    layTrack(parts, "#93917c", 9.4, { hasShoulders: true });
     layPoles(parts, "#3d6a57", "#d6ffd0");
     for (const side of bothSides) {
-      body.box({ size: [46, 1.4, chunkLength], at: [side * 27.6, -0.9, middle], color: "#7dbb58", pattern: "ballast" });
-      body.box({ size: [1.3, 0.8, chunkLength], at: [side * 6.2, 0, middle], color: "#4d9a4f", pattern: "ballast" });
+      body.box({ size: [46, 1.4, chunkLength], at: [side * 27.6, -0.9, middle], color: "#7dbb58", pattern: "foliage" });
+      body.box({ size: [1.3, 0.8, chunkLength], at: [side * 6.2, 0, middle], bevel: 0.3, color: "#4d9a4f", pattern: "foliage" });
       for (let index = 0; index < 4; index += 1) {
         layTree(parts, side * random.between(9, 13), -3 - index * 7.6 + random.between(-1, 1), random.between(0.8, 1.35));
       }
       for (let index = 0; index < 11; index += 1) {
         detail.ball({ radius: 0.17, detail: 6, at: [side * random.between(5.8, 6.7), random.between(0.45, 0.65), -random.between(1, 29)], color: random.pick(["#ff7fa3", "#ffd84d", "#ffffff", "#b58cff"]) });
       }
+      for (let index = 0; index < 5; index += 1) {
+        detail.rock({ radius: random.between(0.5, 1), detail: 0, scale: [1, 0.6, 1], at: [side * random.between(7.5, 16), 0.1, -random.between(1, 29)], color: random.pick(["#4d9a4f", "#69b356", "#3f8a55"]), pattern: "foliage" });
+      }
       const dome = random.between(-20, -10);
       const x = side * 24;
-      body.ball({ radius: 8.4, detail: 14, at: [x, -0.5, dome], color: "#a8e0dc" });
+      body.ball({ radius: 8.4, detail: 18, at: [x, -0.5, dome], color: "#a8e0dc" });
       for (let rib = 0; rib < 4; rib += 1) body.ring({ radius: 8.5, thickness: 0.17, arc: Math.PI, sides: 14, turn: [0, rib * Math.PI / 4, 0], at: [x, -0.4, dome], color: "#f7faf2" });
+      body.ring({ radius: 6, thickness: 0.14, sides: 22, turn: [Math.PI / 2, 0, 0], at: [x, 5.5, dome], color: "#f7faf2" });
       body.box({ size: [10, random.between(12, 22), 9], at: [side * 41, 6, dome - 6], color: "#dfeadb", pattern: "windows" });
     }
     if (random.chance(0.7)) {
@@ -976,7 +1081,7 @@ var Tramlight = (() => {
       body.ring({ radius: 6.6, thickness: 0.22, arc: Math.PI, sides: 18, scale: [1, 1.36, 1], at: [0, 0, at], color: "#f4efe0" });
       for (let index = 1; index < 10; index += 1) {
         const angle = index / 10 * Math.PI;
-        body.rock({ radius: 0.85, detail: 0, at: [Math.cos(angle) * 6.6, Math.sin(angle) * 8.98, at], color: index % 2 ? "#58ab5a" : "#ff8fae" });
+        body.rock({ radius: 0.85, detail: 0, at: [Math.cos(angle) * 6.6, Math.sin(angle) * 8.98, at], color: index % 2 ? "#58ab5a" : "#ff8fae", pattern: "foliage" });
       }
     }
   };
@@ -986,7 +1091,7 @@ var Tramlight = (() => {
     layTrack(parts, "#6c6a80");
     layPoles(parts, "#3a3960", "#c9b8ff");
     for (const side of bothSides) {
-      body.box({ size: [50, 1, chunkLength], at: [side * 29.8, -0.7, middle], color: "#5a5877" });
+      body.box({ size: [50, 1, chunkLength], at: [side * 29.8, -0.7, middle], color: "#5a5877", pattern: "asphalt" });
       detail.box({ size: [0.14, 0.14, chunkLength], at: [side * 5.05, 0.1, middle], color: random.pick(signColors), glow: 1.7 });
       let along = 0;
       while (along > -chunkLength + 4) {
@@ -998,7 +1103,10 @@ var Tramlight = (() => {
         const wall = random.pick(["#5b61a8", "#7f6bc0", "#3f7da8", "#b06aa6", "#8a90c8"]);
         body.box({ size: [depth, height, width - 0.6], at: [x, height / 2 - 0.4, at], color: wall, pattern: "windows" });
         body.box({ size: [depth * 0.6, 5, width * 0.5], at: [x, height + 2, at], color: wall, pattern: "windows" });
+        body.box({ size: [depth + 0.3, 0.35, width - 0.3], at: [x, height - 0.3, at], color: "#2c2b4a" });
+        for (const edge of bothSides) detail.box({ size: [0.3, height, 0.3], at: [side * 7.62, height / 2 - 0.4, at + edge * (width / 2 - 0.4)], color: "#2c2b4a" });
         body.tube({ radius: 0.12, height: 7, sides: 5, at: [x, height + 7, at], color: "#dcd9ff" });
+        detail.ball({ radius: 0.2, detail: 6, at: [x, height + 10.5, at], color: "#ff4d5e", glow: 2.2 });
         const sign = random.pick(signColors);
         if (random.chance(0.75)) {
           const tall = random.between(3.5, 7);
@@ -1023,11 +1131,12 @@ var Tramlight = (() => {
     layPoles(parts, "#6d3f33", "#ffd9a0");
     for (const side of bothSides) {
       body.box({ size: [0.5, 1, chunkLength], at: [side * 5, 0.1, middle], color: "#e8b98a", pattern: "grain" });
+      for (let post = 0; post < 6; post += 1) body.box({ size: [0.62, 1.25, 0.62], at: [side * 5, 0.2, -2.5 - post * 5], color: "#d9a676", pattern: "grain" });
       for (let index = 0; index < 7; index += 1) {
         const radius = random.between(5, 9.5);
         body.rock({
           radius,
-          detail: 1,
+          detail: 2,
           pattern: "grain",
           scale: [1, random.between(1, 2.1), 1.1],
           turn: [0, random.between(0, 6), random.between(-0.15, 0.15)],
@@ -1037,7 +1146,11 @@ var Tramlight = (() => {
       }
       body.box({ size: [1.8, 26, 2.4], at: [side * 3.6, -13.5, -15], color: "#cf9468", pattern: "grain" });
       for (let index = 0; index < 3; index += 1) {
-        detail.tube({ radius: 0.22, height: 1.6, sides: 7, at: [side * random.between(12, 14), random.between(-1.5, 0), -random.between(2, 28)], color: "#5f9a5c" });
+        const x = side * random.between(12, 14);
+        const y = random.between(-1.5, 0);
+        const at = -random.between(2, 28);
+        detail.tube({ radius: 0.22, height: 1.6, sides: 7, at: [x, y, at], color: "#5f9a5c" });
+        detail.tube({ radius: 0.14, height: 0.7, sides: 6, at: [x + 0.36, y + 0.3, at], color: "#5f9a5c" });
       }
     }
     body.ring({ radius: 11, thickness: 0.6, arc: Math.PI, sides: 14, turn: [0, Math.PI / 2, Math.PI], at: [0, -0.6, middle], color: "#cf9468" });
@@ -1052,7 +1165,278 @@ var Tramlight = (() => {
       }
     }
   };
-  var builders = [buildQuay, buildFernway, buildExchange, buildGap];
+  var neon = ["#ff3d7f", "#2ee6ff", "#ffd23f", "#7dff8a", "#b08cff", "#ff7a3d", "#ffffff"];
+  var streetWalls = ["#b9b4ad", "#8d95a6", "#c7b9a4", "#6f7688", "#a39a94", "#d6d1c7", "#7c8a8c", "#9a8478"];
+  var buildStreet = (parts) => {
+    const { body, detail, random } = parts;
+    layTrack(parts, "#3b3d49", 10.4, { pattern: "asphalt", isPaved: true });
+    for (const x of [-1.25, 1.25]) {
+      for (let index = 0; index < 6; index += 1) detail.box({ size: [0.12, 0.012, 2.2], at: [x, -0.072, -2.5 - index * 5], color: "#e9e6dc" });
+    }
+    const crossing = -random.between(7, 23);
+    for (let stripe = 0; stripe < 9; stripe += 1) detail.box({ size: [0.55, 0.012, 3.2], at: [-4.4 + stripe * 1.1, -0.071, crossing], color: "#f1efe6" });
+    layPoles(parts, "#4a4f5c", "#ffe9c4");
+    for (const side of bothSides) {
+      body.box({ size: [2.6, 0.3, chunkLength], at: [side * 6.5, -0.02, middle], color: "#8f8d96", pattern: "grain" });
+      detail.box({ size: [0.16, 0.32, chunkLength], at: [side * 5.24, -0.02, middle], color: "#b9b7bd" });
+      detail.box({ size: [0.3, 0.02, chunkLength], at: [side * 5.75, 0.135, middle], color: "#f2c230" });
+      body.box({ size: [60, 1, chunkLength], at: [side * 37.6, -0.6, middle], color: "#3f3f4c", pattern: "asphalt" });
+      for (const y of [0.95, 0.6]) detail.box({ size: [0.05, 0.05, chunkLength], at: [side * 5.42, y, middle], color: "#e6e8ee" });
+      for (let post = 0; post < 10; post += 1) detail.box({ size: [0.07, 0.95, 0.07], at: [side * 5.42, 0.55, -1.5 - post * 3], color: "#e6e8ee" });
+      const face = side * 7.8;
+      let along = -0.1;
+      while (along > -chunkLength + 0.5) {
+        const left = chunkLength + along;
+        const width = left < 8 ? left : random.between(3.6, 6.2);
+        const at = along - width / 2;
+        along -= width;
+        const height = random.between(9, 27);
+        const depth = random.between(7, 11);
+        const x = side * (7.8 + depth / 2);
+        const wall = random.pick(streetWalls);
+        body.box({ size: [depth, height, width - 0.16], at: [x, height / 2 - 0.2, at], color: wall, pattern: "windows" });
+        body.box({ size: [depth + 0.2, 0.3, width - 0.05], at: [x, height - 0.2, at], color: "#2b2c38" });
+        detail.box({ size: [0.12, 2.5, width - 0.7], at: [face - side * 0.02, 1.4, at], color: random.pick(["#ffe2b0", "#d8f4ff", "#fff3d6"]), glow: 0.55 });
+        detail.box({ size: [0.14, 2.6, 0.12], at: [face - side * 0.04, 1.4, at], color: "#2b2c38" });
+        detail.box({ size: [0.95, 0.1, width - 0.4], at: [face - side * 0.44, 2.95, at], turn: [0, 0, side * 0.2], color: random.pick(["#b3263a", "#1f4f7a", "#2c6e52", "#e9e2d2", "#35304a"]) });
+        detail.box({ size: [0.16, 0.72, width - 0.5], at: [face - side * 0.1, 3.68, at], color: "#1b1c2a" });
+        detail.box({ size: [0.2, 0.36, (width - 0.6) * random.between(0.45, 0.85)], at: [face - side * 0.13, 3.68, at], color: random.pick(neon), glow: 1.7 });
+        const blades = random.integer(1, 3);
+        for (let blade = 0; blade < blades; blade += 1) {
+          const tall = random.between(2.4, 5.2);
+          const base = random.between(4.6, Math.max(4.7, height - tall - 1));
+          const z = at + (blade - (blades - 1) / 2) * (width / blades) * 0.8;
+          const tone2 = random.pick(neon);
+          detail.box({ size: [1.05, tall, 0.22], bevel: 0.06, at: [face - side * 0.74, base + tall / 2, z], color: "#16172a" });
+          const rows = Math.max(2, Math.floor(tall / 0.85));
+          for (let row = 0; row < rows; row += 1) {
+            detail.box({ size: [0.62, 0.5, 0.3], at: [face - side * 0.74, base + 0.55 + row * ((tall - 0.6) / rows), z], color: tone2, glow: 1.8 });
+          }
+        }
+        for (let level = 5; level < height - 1.5; level += 3.1) {
+          if (random.chance(0.5)) detail.box({ size: [0.5, 0.5, 0.8], at: [face - side * 0.28, level, at + random.between(-0.3, 0.3) * width], color: "#d9dbe0" });
+          if (random.chance(0.35)) {
+            detail.box({ size: [0.62, 0.06, width - 0.6], at: [face - side * 0.3, level + 0.9, at], color: "#5a5f6e" });
+            detail.box({ size: [0.04, 0.6, width - 0.6], at: [face - side * 0.6, level + 1.2, at], color: "#3b3f4c" });
+          }
+        }
+        const top = random.next();
+        if (top < 0.3) {
+          body.tube({ radius: 0.9, height: 1.7, sides: 10, at: [x - side * depth * 0.2, height + 1.2, at], color: "#c9c2b4", pattern: "grain" });
+          body.tube({ radius: 0.95, topRadius: 0.1, height: 0.5, sides: 10, at: [x - side * depth * 0.2, height + 2.3, at], color: "#8e877b" });
+        } else if (top < 0.62) {
+          const tone2 = random.pick(neon);
+          body.box({ size: [0.3, 3, width - 0.8], at: [side * 8.4, height + 2.1, at], color: "#1b1c2a" });
+          detail.box({ size: [0.1, 2.5, width - 1.3], at: [side * 8.22, height + 2.1, at], color: tone2, glow: 1.3 });
+          detail.box({ size: [0.12, 0.5, (width - 1.6) * 0.7], at: [side * 8.2, height + 2.4, at], color: "#ffffff", glow: 1.5 });
+          for (const edge of bothSides) detail.box({ size: [0.12, 1, 0.12], at: [side * 8.5, height + 0.2, at + edge * (width / 2 - 0.8)], color: "#3b3f4c" });
+        } else if (top < 0.82) {
+          detail.tube({ radius: 0.05, height: 4.5, sides: 5, at: [x, height + 2.2, at], color: "#d9dbe0" });
+          detail.ball({ radius: 0.16, detail: 6, at: [x, height + 4.5, at], color: "#ff4d5e", glow: 2.2 });
+          for (const y of [1.6, 2.6, 3.4]) detail.box({ size: [0.9, 0.04, 0.04], at: [x, height + y, at], color: "#d9dbe0" });
+        } else body.box({ size: [depth * 0.5, 1.8, width * 0.5], at: [x, height + 0.7, at], color: wall, pattern: "windows" });
+        const prop = random.next();
+        if (prop < 0.32) {
+          const shell = random.pick(["#f4f1ea", "#d83a3a", "#2f6fc2", "#f2c230"]);
+          body.box({ size: [0.7, 1.8, 1], bevel: 0.05, at: [side * 7.35, 1.03, at + width * 0.24], color: shell });
+          detail.box({ size: [0.05, 1.05, 0.8], at: [side * 6.98, 1.25, at + width * 0.24], color: "#eafcff", glow: 1.3 });
+          detail.box({ size: [0.06, 0.2, 0.8], at: [side * 6.98, 0.45, at + width * 0.24], color: "#16172a" });
+        } else if (prop < 0.55) {
+          for (const offset of [-0.5, 0.5]) {
+            detail.tube({ radius: 0.24, height: 0.62, sides: 9, at: [face - side * 0.55, 2.2, at + offset * (width * 0.5)], color: "#ff5a3d", glow: 1.4 });
+            detail.tube({ radius: 0.13, height: 0.74, sides: 6, at: [face - side * 0.55, 2.2, at + offset * (width * 0.5)], color: "#2b2c38" });
+          }
+        } else if (prop < 0.75) {
+          body.box({ size: [0.55, 0.45, 0.55], at: [side * 7.3, 0.36, at - width * 0.2], color: "#8a5a44", pattern: "grain" });
+          detail.rock({ radius: 0.45, detail: 0, at: [side * 7.3, 0.95, at - width * 0.2], color: "#4c9a58", pattern: "foliage" });
+        } else {
+          detail.box({ size: [0.5, 0.9, 0.06], at: [side * 6.9, 0.58, at], turn: [0.18, 0, 0], color: "#f4f1ea" });
+          detail.box({ size: [0.4, 0.3, 0.07], at: [side * 6.9, 0.7, at + 0.02], turn: [0.18, 0, 0], color: random.pick(neon), glow: 0.9 });
+        }
+      }
+      for (let tower = 0; tower < 3; tower += 1) {
+        const height = random.between(34, 78);
+        const width = random.between(9, 14);
+        const x = side * random.between(25, 40);
+        const at = -4.5 - tower * 9.6 + random.between(-2, 2);
+        body.box({ size: [width, height, width], at: [x, height / 2 - 0.4, at], color: random.pick(["#55607e", "#6b6690", "#48667c", "#7a6f8e"]), pattern: "windows" });
+        detail.box({ size: [width + 0.2, 0.5, width + 0.2], at: [x, height - 1, at], color: random.pick(neon), glow: 1.2 });
+        detail.ball({ radius: 0.35, detail: 6, at: [x, height + 0.3, at], color: "#ff4d5e", glow: 2.4 });
+      }
+      const pole = -random.between(11, 26);
+      body.tube({ radius: 0.15, topRadius: 0.11, height: 9.6, sides: 8, at: [side * 6.9, 4.6, pole], color: "#77726c", pattern: "grain" });
+      detail.box({ size: [1.9, 0.1, 0.1], at: [side * 6.9, 8.72, pole], color: "#4d4a48" });
+      detail.box({ size: [1.5, 0.1, 0.1], at: [side * 6.9, 8.12, pole], color: "#4d4a48" });
+      detail.tube({ radius: 0.3, height: 0.9, sides: 10, at: [side * 7.28, 7.3, pole], color: "#8f949c" });
+      detail.box({ size: [0.5, 0.36, 0.2], at: [side * 6.6, 6.1, pole], color: "#f2c230" });
+      for (const offset of [-0.85, -0.3, 0.3, 0.85]) detail.box({ size: [0.025, 0.025, chunkLength], at: [side * 6.9 + offset, 8.8, middle], color: "#20222a" });
+      for (const offset of [-0.6, 0.6]) detail.box({ size: [0.03, 0.03, chunkLength], at: [side * 6.9 + offset, 8.2, middle], color: "#20222a" });
+      detail.box({ size: [0.03, 0.03, 9], at: [side * 7.2, 7.9, pole + 4.6], turn: [0.14, side * 0.12, 0], color: "#20222a" });
+    }
+    if (random.chance(0.75)) {
+      const at = -random.between(5, 25);
+      detail.box({ size: [15.6, 0.03, 0.03], at: [0, 10.75, at], color: "#20222a" });
+      for (let index = 0; index < 11; index += 1) {
+        detail.tube({ radius: 0.24, height: 0.55, sides: 8, at: [-6.5 + index * 1.3, 10.4 - Math.sin(index / 10 * Math.PI) * 0.4, at], color: index % 2 ? "#ff4a3d" : "#fff0c8", glow: 1.6 });
+      }
+    }
+    if (random.chance(0.45)) {
+      const at = -random.between(9, 21);
+      body.box({ size: [17.4, 0.5, 3], at: [0, 11.6, at], color: "#8b93a8", pattern: "grain" });
+      for (const edge of bothSides) {
+        detail.box({ size: [17.4, 0.08, 0.08], at: [0, 12.9, at + edge * 1.45], color: "#dfe3ec" });
+        for (let post = 0; post < 12; post += 1) detail.box({ size: [0.06, 1.1, 0.06], at: [-8.2 + post * 1.49, 12.35, at + edge * 1.45], color: "#dfe3ec" });
+      }
+      detail.box({ size: [9, 0.9, 0.12], at: [0, 10.9, at + 1.52], color: "#16172a" });
+      detail.box({ size: [8.4, 0.5, 0.14], at: [0, 10.9, at + 1.55], color: random.pick(neon), glow: 1.3 });
+      for (const side of bothSides) body.box({ size: [0.7, 11.8, 0.7], at: [side * 7.9, 5.6, at], color: "#8b93a8", pattern: "grain" });
+    }
+  };
+  var jungleTones = ["#2f7a3c", "#3f8f3a", "#256a3f", "#5aa23f", "#1f5a34", "#4a8a2c"];
+  function layFern({ detail, random }, x, at, size) {
+    const tone2 = random.pick(jungleTones);
+    for (let blade = 0; blade < 6; blade += 1) {
+      const angle = blade * 1.05 + random.next();
+      const reach = 0.55 * size;
+      detail.box({
+        size: [0.2 * size, 0.03, 1.3 * size],
+        at: [x + Math.sin(angle) * reach, 0.32 * size, at + Math.cos(angle) * reach],
+        turn: [-0.5, angle, 0, "YXZ"],
+        color: tone2,
+        pattern: "foliage"
+      });
+    }
+  }
+  function layGiant({ body, detail, random }, x, at, size, side) {
+    const height = 25 * size;
+    body.tube({ radius: 1.15 * size, topRadius: 0.72 * size, height, sides: 10, at: [x, height / 2 - 0.6, at], color: "#5a4332", pattern: "grain" });
+    body.tube({ radius: 1.22 * size, topRadius: 1.05 * size, height: 2.2 * size, sides: 10, at: [x, 0.5, at], color: "#3f6b34", pattern: "foliage" });
+    for (let root = 0; root < 5; root += 1) {
+      const angle = root * 1.26 + random.next() * 0.5;
+      body.box({
+        size: [0.4 * size, 1.9 * size, 2.3 * size],
+        at: [x + Math.sin(angle) * 1.5 * size, 0.45 * size, at + Math.cos(angle) * 1.5 * size],
+        turn: [0.36, angle, 0, "YXZ"],
+        color: "#52402f",
+        pattern: "grain"
+      });
+    }
+    for (let blob = 0; blob < 6; blob += 1) {
+      const radius = random.between(4, 6.4) * size;
+      body.rock({
+        radius,
+        detail: 1,
+        scale: [1, 0.62, 1],
+        turn: [0, random.between(0, 6), 0],
+        at: [x + random.between(-5, 5) * size - side * 2.4, random.between(21, 27.5) * size, at + random.between(-4.5, 4.5) * size],
+        color: random.pick(jungleTones),
+        pattern: "foliage"
+      });
+    }
+    body.rock({ radius: 2.3 * size, detail: 1, scale: [1, 0.6, 1], at: [x + side * 2.4, 11.5 * size + 1.5, at + random.between(-1.5, 1.5)], color: random.pick(jungleTones), pattern: "foliage" });
+    for (let vine = 0; vine < 3; vine += 1) {
+      const length = random.between(5, 12);
+      detail.tube({ radius: 0.05, height: length, sides: 5, at: [x - side * random.between(0.4, 2.6), 20 * size - length / 2, at + random.between(-3, 3)], color: "#3d6b2c" });
+    }
+  }
+  function layPalm({ body, detail, random }, x, at, size) {
+    const lean = random.between(-0.22, 0.22);
+    let top = 0;
+    for (let piece = 0; piece < 5; piece += 1) {
+      body.tube({ radius: (0.26 - piece * 0.025) * size, topRadius: (0.24 - piece * 0.025) * size, height: 1.7 * size, sides: 7, at: [x + lean * piece * piece * 0.35, 0.6 + piece * 1.6 * size, at], turn: [0, 0, -lean * piece * 0.4], color: piece % 2 ? "#6a563c" : "#7a6546", pattern: "grain" });
+      top = 0.6 + piece * 1.6 * size + 0.8 * size;
+    }
+    const crownX = x + lean * 16 * 0.35;
+    for (let frond = 0; frond < 8; frond += 1) {
+      const angle = frond * 0.785 + random.next() * 0.3;
+      detail.box({
+        size: [0.55 * size, 0.05, 3.4 * size],
+        at: [crownX + Math.sin(angle) * 1.5 * size, top - 0.45 * size, at + Math.cos(angle) * 1.5 * size],
+        turn: [0.42, angle, 0, "YXZ"],
+        color: random.pick(jungleTones),
+        pattern: "foliage"
+      });
+    }
+    detail.ball({ radius: 0.22 * size, detail: 6, at: [crownX + 0.2, top - 0.3, at], color: "#8a5a2c" });
+  }
+  var buildJungle = (parts) => {
+    const { body, detail, random } = parts;
+    layTrack(parts, "#6f6a4c", 9.4, { sleeper: "#5d6b45", hasShoulders: true });
+    for (let patch = 0; patch < 9; patch += 1) {
+      detail.rock({ radius: random.between(0.35, 0.7), detail: 0, scale: [1.5, 0.16, 1.3], at: [random.pick([-3.75, -1.25, 1.25, 3.75]) + random.between(-0.3, 0.3), -0.07, -random.between(1, 29)], color: random.pick(jungleTones), pattern: "foliage" });
+    }
+    for (const side of bothSides) {
+      body.box({ size: [60, 1.6, chunkLength], at: [side * 35.6, -1, middle], color: "#3f6b34", pattern: "foliage" });
+      for (let mound = 0; mound < 6; mound += 1) {
+        body.rock({ radius: random.between(3, 6), detail: 1, scale: [1.3, 0.32, 1.2], at: [side * random.between(9, 22), -0.5, -random.between(1, 29)], color: random.pick(["#3c6a30", "#4c7a36", "#345c2e"]), pattern: "foliage" });
+      }
+      for (let fern = 0; fern < 14; fern += 1) layFern(parts, side * random.between(5.7, 8.4), -random.between(0.5, 29.5), random.between(0.6, 1.3));
+      for (let tree = 0; tree < 4; tree += 1) layGiant(parts, side * random.between(9, 13), -3.6 - tree * 7.4 + random.between(-1.4, 1.4), random.between(0.85, 1.3), side);
+      for (let tree = 0; tree < 5; tree += 1) {
+        const x = side * random.between(18, 36);
+        const at = -random.between(1, 29);
+        const height = random.between(20, 34);
+        body.tube({ radius: 1.1, topRadius: 0.7, height, sides: 7, at: [x, height / 2 - 1, at], color: "#4a3a2c", pattern: "grain" });
+        body.rock({ radius: random.between(7, 11), detail: 1, scale: [1, 0.6, 1], at: [x, height, at], color: random.pick(jungleTones), pattern: "foliage" });
+      }
+      for (let palm = 0; palm < 2; palm += 1) layPalm(parts, side * random.between(6.6, 8.2), -random.between(2, 28), random.between(0.8, 1.15));
+      for (let bush = 0; bush < 7; bush += 1) {
+        const radius = random.between(0.6, 1.3);
+        detail.rock({ radius, detail: 1, scale: [1.2, 0.7, 1.1], at: [side * random.between(6.4, 12), radius * 0.35, -random.between(1, 29)], color: random.pick(jungleTones), pattern: "foliage" });
+      }
+      for (let stone = 0; stone < 3; stone += 1) {
+        const radius = random.between(0.5, 1.2);
+        const x = side * random.between(5.9, 8.5);
+        const at = -random.between(1, 29);
+        body.rock({ radius, detail: 1, scale: [1.2, 0.7, 1], turn: [0, random.between(0, 6), 0], at: [x, radius * 0.25, at], color: "#7f8676", pattern: "grain" });
+        detail.rock({ radius: radius * 0.7, detail: 0, scale: [1.2, 0.3, 1], at: [x, radius * 0.72, at], color: "#4c8a3a", pattern: "foliage" });
+      }
+      for (let light = 0; light < 9; light += 1) {
+        const isFlower = random.chance(0.5);
+        detail.ball({ radius: isFlower ? random.between(0.12, 0.2) : 0.06, detail: 6, at: [side * random.between(5.6, 9.5), isFlower ? random.between(0.15, 0.5) : random.between(1, 5), -random.between(1, 29)], color: random.pick(["#7dffd0", "#ffd84d", "#ff7fa3", "#b58cff", "#d8ff8a"]), glow: isFlower ? 0.9 : 2.4 });
+      }
+      const post = -random.between(4, 26);
+      body.tube({ radius: 0.12, topRadius: 0.09, height: 4.4, sides: 7, at: [side * 5.25, 2, post], color: "#5b4a38", pattern: "grain" });
+      detail.box({ size: [0.42, 0.5, 0.42], bevel: 0.08, at: [side * 5.25, 4.4, post], color: "#2d3a30" });
+      detail.box({ size: [0.3, 0.3, 0.44], at: [side * 5.25, 4.4, post], color: "#ffcf7a", glow: 2 });
+    }
+    for (let cover = 0; cover < 5; cover += 1) {
+      body.rock({ radius: random.between(5, 8), detail: 1, scale: [1.5, 0.36, 1.1], at: [random.between(-6, 6), random.between(16, 19.5), -random.between(2, 28)], color: random.pick(jungleTones), pattern: "foliage" });
+    }
+    for (let liana = 0; liana < 2; liana += 1) {
+      const at = -random.between(3, 27);
+      body.ring({ radius: 8.2, thickness: 0.09, arc: Math.PI, sides: 18, turn: [0, random.between(-0.25, 0.25), Math.PI], scale: [1, random.between(0.3, 0.45), 1], at: [0, 15, at], color: "#3d6b2c" });
+      for (let leaf = 0; leaf < 5; leaf += 1) detail.rock({ radius: 0.3, detail: 0, at: [-5 + leaf * 2.5, 15 - Math.sin((leaf + 1) / 6 * Math.PI) * 3, at], color: random.pick(jungleTones), pattern: "foliage" });
+    }
+    const feature = random.next();
+    if (feature < 0.5) {
+      const at = -random.between(9, 21);
+      for (const side of bothSides) {
+        body.box({ size: [1.9, 11.6, 2.1], at: [side * 6.9, 5.4, at], color: "#8a8f7c", pattern: "grain" });
+        body.box({ size: [2.4, 0.7, 2.6], at: [side * 6.9, 0.1, at], color: "#7b806f", pattern: "grain" });
+        body.box({ size: [2.3, 0.6, 2.5], at: [side * 6.9, 9, at], color: "#7b806f", pattern: "grain" });
+        for (const y of [2.6, 4.6, 6.6]) detail.box({ size: [0.55, 0.55, 0.08], bevel: 0.14, at: [side * 6.9, y, at + 1.08], color: "#58ffd2", glow: 0.7 });
+        detail.rock({ radius: 1.2, detail: 0, scale: [1.2, 0.4, 1.2], at: [side * 6.9, 11.3, at], color: "#4c8a3a", pattern: "foliage" });
+      }
+      body.box({ size: [16.6, 1.7, 2.3], at: [0, 12, at], color: "#8a8f7c", pattern: "grain" });
+      body.box({ size: [12, 1, 1.8], at: [0, 13.3, at], color: "#7b806f", pattern: "grain" });
+      detail.box({ size: [2.2, 1.1, 0.1], bevel: 0.3, at: [0, 12, at + 1.18], color: "#ffd84d", glow: 1 });
+      for (let moss = 0; moss < 5; moss += 1) detail.rock({ radius: random.between(0.6, 1.1), detail: 0, scale: [1.4, 0.35, 1], at: [random.between(-7, 7), 13.2, at], color: random.pick(jungleTones), pattern: "foliage" });
+    } else if (feature < 0.8) {
+      const side = random.pick(bothSides);
+      const at = -random.between(9, 21);
+      body.rock({ radius: 11, detail: 2, scale: [0.9, 1.5, 1.1], at: [side * 26, 6, at], color: "#6f7566", pattern: "grain" });
+      body.box({ size: [0.5, 17, 3.6], at: [side * 18.4, 8, at], color: "#d2f3f4", pattern: "water", glow: 0.25 });
+      body.box({ size: [7, 0.2, 9], at: [side * 15.6, -0.12, at], color: "#3fb0b8", pattern: "water" });
+      for (let spray = 0; spray < 4; spray += 1) detail.ball({ radius: random.between(0.6, 1.1), detail: 6, at: [side * 17.6, 0.2, at + random.between(-1.6, 1.6)], color: "#eefcff", glow: 0.3 });
+    } else {
+      const side = random.pick(bothSides);
+      const at = -random.between(6, 24);
+      body.rock({ radius: 2.3, detail: 2, scale: [0.9, 1.15, 0.95], turn: [0.5, 0.6, side * 0.5], at: [side * 9.2, 1.1, at], color: "#8a8f7c", pattern: "grain" });
+      for (const eye of bothSides) detail.box({ size: [0.5, 0.3, 0.1], at: [side * 8.3 + eye * 0.5, 1.9, at + 1.9], turn: [0.5, 0.6, 0], color: "#58ffd2", glow: 0.8 });
+    }
+  };
+  var builders = [buildQuay, buildFernway, buildExchange, buildGap, buildStreet, buildJungle];
   function finish({ body, detail }) {
     const shapes = { body: body.build(), detail: detail.build() };
     for (const geometry of [shapes.body, shapes.detail]) if (geometry.boundingSphere) geometry.boundingSphere.radius += 45;
@@ -1075,6 +1459,10 @@ var Tramlight = (() => {
       body.box({ size: [0.5, 7, chunkLength], at: [side * 12, 4, middle], color: swatch });
       body.box({ size: [8.6, 0.35, chunkLength], at: [side * 8.6, 7.4, middle], turn: [0, 0, side * 0.12], color: "#f5f4f0" });
       detail.box({ size: [0.35, 0.1, chunkLength - 2], at: [side * 6.6, 7, middle], color: "#fff3d6", glow: 1.7 });
+      detail.box({ size: [0.5, 0.03, chunkLength], at: [side * 5.75, 0.915, middle], color: "#c9c6bd" });
+      detail.box({ size: [0.2, 1.2, chunkLength], at: [side * 4.98, 0.3, middle], color: "#b9b6ae", pattern: "grain" });
+      detail.box({ size: [2.6, 0.7, 0.12], at: [side * 8.6, 6.2, -15], color: "#16172a" });
+      detail.box({ size: [2.3, 0.4, 0.14], at: [side * 8.6, 6.2, -15], color: swatch, glow: 1.3 });
       for (let index = 0; index < 4; index += 1) {
         const at = -4 - index * 7.4;
         body.tube({ radius: 0.2, height: 6.7, sides: 8, at: [side * 7, 4.1, at], color: "#3b4252" });
@@ -1136,6 +1524,31 @@ var Tramlight = (() => {
       }
       return { still: still.build(), spin: spin.build(), spinAt: new THREE3.Vector3(0, 48, 0), axis: "y" };
     }
+    if (world === 4) {
+      let base = -6;
+      [[9.5, 6.4, 22], [6.4, 4.2, 18], [4.2, 2.6, 16], [2.6, 1.2, 16], [1.2, 0.35, 14]].forEach(([wide, narrow, height], index) => {
+        still.tube({ radius: wide, topRadius: narrow, height, sides: 4, turn: [0, Math.PI / 4, 0], at: [0, base + height / 2, 0], color: index % 2 ? "#f4f1ea" : "#ff5a3d" });
+        base += height;
+      });
+      still.box({ size: [10, 2.6, 10], at: [0, 35.3, 0], color: "#e9edf2", pattern: "windows" });
+      still.box({ size: [6.4, 1.8, 6.4], at: [0, 51.6, 0], color: "#e9edf2", pattern: "windows" });
+      still.ball({ radius: 1.1, detail: 8, at: [0, 81, 0], color: "#ff4d5e", glow: 2.4 });
+      spin.ring({ radius: 8.4, thickness: 0.4, sides: 40, arc: 5.4, turn: [Math.PI / 2, 0, 0], at: [0, -8.5, 0], color: "#2ee6ff", glow: 1.5 });
+      spin.ring({ radius: 5.6, thickness: 0.35, sides: 36, arc: 5, turn: [Math.PI / 2, 0, 2], at: [0, 7.6, 0], color: "#ff3d7f", glow: 1.5 });
+      return { still: still.build(), spin: spin.build(), spinAt: new THREE3.Vector3(0, 44, 0), axis: "y" };
+    }
+    if (world === 5) {
+      for (let step = 0; step < 7; step += 1) {
+        const wide = 46 - step * 6;
+        still.box({ size: [wide, 6, wide], at: [0, -4 + step * 6, 0], color: step % 2 ? "#8a8f7c" : "#7b806f", pattern: "grain" });
+        if (step < 6) still.rock({ radius: 3.4, detail: 1, scale: [1.6, 0.4, 1], at: [(step % 2 ? 1 : -1) * (wide / 2 - 4), -0.6 + step * 6, wide / 2 - 2], color: "#3f8f3a", pattern: "foliage" });
+      }
+      still.box({ size: [5, 30, 1], at: [0, 14, 23.2], turn: [-0.78, 0, 0], color: "#9a9f8c", pattern: "grain" });
+      still.box({ size: [8, 7, 8], at: [0, 41, 0], color: "#8a8f7c", pattern: "grain" });
+      still.box({ size: [3, 4, 0.4], at: [0, 40, 4.1], color: "#58ffd2", glow: 1.4 });
+      spin.ring({ radius: 7.5, thickness: 0.6, sides: 8, color: "#ffd84d", glow: 1.3 }).ring({ radius: 4.6, thickness: 0.35, sides: 8, color: "#58ffd2", glow: 1.1 });
+      return { still: still.build(), spin: spin.build(), spinAt: new THREE3.Vector3(0, 55, 0), axis: "z" };
+    }
     still.rock({ radius: 17, detail: 2, scale: [0.8, 2, 0.8], at: [-22, 12, 0], color: "#cf6a3e", pattern: "grain" });
     still.rock({ radius: 17, detail: 2, scale: [0.8, 2, 0.8], at: [22, 12, 0], color: "#cf6a3e", pattern: "grain" });
     still.rock({ radius: 17, detail: 2, scale: [2, 0.55, 0.8], at: [0, 45, 0], color: "#df7d48", pattern: "grain" });
@@ -1161,7 +1574,7 @@ var Tramlight = (() => {
         return node;
       };
       const stops = this.find("hud-line");
-      worlds.forEach(({ swatch }) => stops.append(element("i", { style: { "--swatch": swatch } }, element("b"))));
+      route.forEach((world) => stops.append(element("i", { style: { "--swatch": worlds[world].swatch } }, element("b"))));
       const powers = this.find("hud-powers");
       for (const kind of powerKinds) {
         const row = element("div", { className: "power", style: { "--swatch": powerNames[kind].color } }, icon(kind), element("span", { text: powerNames[kind].name }), element("i", {}, element("b")));
@@ -1241,8 +1654,9 @@ var Tramlight = (() => {
     }
     rideTab() {
       const { data } = this.store;
-      const line = element("div", { className: "line", role: "group", label: "Where to start" }, ...worlds.map(({ name, line: place, swatch }, index) => {
-        const isReached = data.worldsReached.includes(index);
+      const line = element("div", { className: "line", role: "group", label: "Where to start" }, ...route.map((index) => {
+        const { name, line: place, swatch } = worlds[index];
+        const isReached = data.worldsReached.includes(index) || Boolean(worlds[index].isOpen);
         return element("button", {
           className: "stop",
           isPressed: data.startWorld === index,
@@ -1467,7 +1881,7 @@ var Tramlight = (() => {
       const stops = this.find("hud-line").children;
       for (let index = 0; index < stops.length; index += 1) {
         const stop = stops[index];
-        const isHere = index === state.world;
+        const isHere = route[index] === state.world;
         stop.classList.toggle("is-here", isHere);
         stop.firstElementChild.style.transform = `scaleX(${isHere ? state.worldShare.toFixed(3) : 0})`;
       }
@@ -1825,6 +2239,7 @@ var Tramlight = (() => {
     coyote: 0,
     stumbleRemaining: 0,
     graceRemaining: 0,
+    impact: 0,
     isCrashed: false
   });
   var Simulation = class {
@@ -2028,7 +2443,8 @@ var Tramlight = (() => {
     /** A Hermite curve from the current place and speed, so a change of mind stays smooth. */
     moveSideways() {
       const { runner } = this;
-      const duration = movement.laneChangeSeconds;
+      const speedShare = Math.min(1, Math.max(0, (runner.speed - movement.startSpeed) / (movement.topSpeed - movement.startSpeed)));
+      const duration = movement.laneChangeSeconds * (1 - movement.laneQuickening * speedShare);
       const target = laneToX(runner.lane);
       runner.laneElapsed = Math.min(duration, runner.laneElapsed + stepSeconds);
       const progress = runner.laneElapsed / duration;
@@ -2051,9 +2467,11 @@ var Tramlight = (() => {
         runner.velocityY = 0;
         runner.coyote = movement.coyoteSeconds;
       }
-      runner.y += runner.velocityY * stepSeconds - 0.5 * movement.gravity * stepSeconds * stepSeconds;
-      runner.velocityY -= movement.gravity * stepSeconds;
+      const pull = runner.velocityY > 0 ? movement.riseGravity : movement.fallGravity;
+      runner.y += runner.velocityY * stepSeconds - 0.5 * pull * stepSeconds * stepSeconds;
+      runner.velocityY -= pull * stepSeconds;
       if (runner.velocityY <= 0 && runner.y <= support) {
+        runner.impact = -runner.velocityY;
         runner.y = support;
         runner.velocityY = 0;
         runner.isGrounded = true;
@@ -2215,25 +2633,50 @@ var Tramlight = (() => {
     const { carLength, roofHeight } = train;
     const builder = new ShapeBuilder();
     const centre = -carLength / 2;
-    builder.box({ size: [2.1, 2.3, carLength - 0.3], bevel: 0.24, at: [0, 1.68, centre], color: "#ffffff" });
-    builder.box({ size: [1.5, 0.12, carLength - 0.4], at: [0, roofHeight - 0.06, centre], color: "#49505f" });
+    builder.box({ size: [2.1, 2.2, carLength - 0.3], bevel: 0.22, at: [0, 1.72, centre], color: "#ffffff" });
+    builder.box({ size: [1.74, 0.1, carLength - 0.5], at: [0, roofHeight - 0.05, centre], color: "#565d6c" });
+    for (let rib = 0; rib < 6; rib += 1) builder.box({ size: [1.74, 0.03, 0.1], at: [0, roofHeight, -1.3 - rib * 2.08], color: "#474e5c" });
+    for (const at of [-3.6, -9.4]) builder.box({ size: [1.1, 0.03, 1.5], at: [0, roofHeight + 0.005, at], color: "#3a404c" });
     for (const side of bothSides2) {
-      builder.box({ size: [0.08, 0.05, carLength - 0.6], at: [side * 0.82, roofHeight - 0.02, centre], color: "#c8f04b", glow: 0.7 });
-      builder.box({ size: [0.05, 0.75, carLength - 1.6], at: [side * 1.04, 2.02, centre], color: "#182234" });
-      for (let index = 0; index < 5; index += 1) {
-        builder.box({ size: [0.05, 0.52, 1.5], at: [side * 1.055, 2.02, -2 - index * 2.25], color: "#ffe0a8", glow: 0.6 });
+      builder.box({ size: [0.08, 0.05, carLength - 0.6], at: [side * 0.84, roofHeight - 0.02, centre], color: "#c8f04b", glow: 0.7 });
+      builder.box({ size: [0.05, 0.78, carLength - 1.6], at: [side * 1.04, 2.05, centre], color: "#141c2b" });
+      for (const at of [-1.55, -5.55, -7.45, -11.45]) builder.box({ size: [0.05, 0.54, 1.5], at: [side * 1.056, 2.05, at], color: "#ffe0a8", glow: 0.6 });
+      for (const at of [-3.5, -9.5]) {
+        builder.box({ size: [0.07, 1.95, 1.36], at: [side * 1.045, 1.62, at], color: "#e6ebf2" });
+        builder.box({ size: [0.075, 1.95, 0.035], at: [side * 1.05, 1.62, at], color: "#1b2230" });
+        for (const half of bothSides2) builder.box({ size: [0.078, 0.8, 0.42], at: [side * 1.05, 2.05, at + half * 0.33], color: "#ffe0a8", glow: 0.55 });
+        builder.box({ size: [0.09, 0.07, 1.5], at: [side * 1.05, 0.66, at], color: "#ffd23f", glow: 0.35 });
+        builder.box({ size: [0.05, 0.1, 0.5], at: [side * 1.07, 2.72, at], color: "#7dff8a", glow: 1.2 });
       }
-      builder.box({ size: [0.05, 0.16, carLength - 0.9], at: [side * 1.05, 1.12, centre], color: "#fff6e0" });
+      builder.box({ size: [0.05, 0.14, carLength - 0.9], at: [side * 1.05, 1.2, centre], color: "#fff6e0" });
+      builder.box({ size: [0.05, 0.05, carLength - 0.9], at: [side * 1.05, 2.56, centre], color: "#fff6e0" });
     }
-    builder.box({ size: [1.8, 0.5, carLength - 1], at: [0, 0.42, centre], color: "#262c38" });
-    for (const at of [-2.2, -carLength + 2.2]) {
-      for (const side of bothSides2) builder.tube({ radius: 0.36, height: 0.18, sides: 12, turn: [0, 0, Math.PI / 2], at: [side * 0.74, 0.36, at], color: "#8a94a6" });
+    builder.box({ size: [1.9, 0.42, carLength - 0.8], at: [0, 0.5, centre], color: "#232832" });
+    for (const at of [-5.4, -7.7]) builder.box({ size: [1.7, 0.36, 1.7], bevel: 0.05, at: [0, 0.36, at], color: "#2d323d" });
+    for (const bogie of [-2.4, -carLength + 2.4]) {
+      builder.box({ size: [1.72, 0.2, 2.5], at: [0, 0.36, bogie], color: "#1c1f26" });
+      for (const axle of [-0.8, 0.8]) {
+        builder.tube({ radius: 0.06, height: 1.5, sides: 6, turn: [0, 0, Math.PI / 2], at: [0, 0.3, bogie + axle], color: "#5d6470" });
+        for (const side of bothSides2) {
+          builder.tube({ radius: 0.33, height: 0.13, sides: 14, turn: [0, 0, Math.PI / 2], at: [side * 0.72, 0.3, bogie + axle], color: "#8a94a6" });
+          builder.tube({ radius: 0.37, height: 0.03, sides: 14, turn: [0, 0, Math.PI / 2], at: [side * 0.64, 0.3, bogie + axle], color: "#6b7482" });
+          builder.box({ size: [0.1, 0.22, 0.16], at: [side * 0.88, 0.42, bogie + axle], color: "#ffb52e" });
+        }
+      }
     }
-    builder.box({ size: [1.62, 0.85, 0.1], bevel: 0.04, at: [0, 2.1, -0.13], color: "#131b2a" });
-    builder.box({ size: [1.1, 0.2, 0.08], at: [0, 2.68, -0.12], color: "#ffd23f", glow: 1.1 });
-    builder.box({ size: [2, 0.24, 0.12], bevel: 0.04, at: [0, 0.72, -0.1], color: "#39414f" });
+    builder.box({ size: [1.4, 1.95, 0.3], at: [0, 1.62, -carLength + 0.08], color: "#1b1e26" });
+    builder.box({ size: [0.3, 0.2, 0.5], at: [0, 0.62, -carLength - 0.02], color: "#39414f" });
+    builder.box({ size: [1.66, 0.9, 0.1], bevel: 0.04, at: [0, 2.1, -0.13], color: "#101724" });
+    builder.box({ size: [0.06, 0.9, 0.11], at: [0, 2.1, -0.125], color: "#2a3142" });
+    for (const side of bothSides2) builder.box({ size: [0.5, 0.03, 0.03], turn: [0, 0, side * 0.5], at: [side * 0.42, 1.86, -0.07], color: "#0c0f16" });
+    builder.box({ size: [1.1, 0.2, 0.08], at: [0, 2.7, -0.12], color: "#ffd23f", glow: 1.1 });
+    builder.box({ size: [2.02, 0.26, 0.14], bevel: 0.04, at: [0, 0.74, -0.1], color: "#39414f" });
+    builder.box({ size: [1.5, 0.3, 0.2], at: [0, 0.42, -0.06], turn: [0.35, 0, 0], color: "#232832" });
+    builder.box({ size: [0.26, 0.2, 0.4], at: [0, 0.62, 0.08], color: "#565d6c" });
     for (const side of bothSides2) {
-      builder.tube({ radius: 0.19, height: 0.1, sides: 14, turn: [Math.PI / 2, 0, 0], at: [side * 0.72, 1.2, -0.1], color: isFront ? "#fff6d8" : "#ff5a5a", glow: isFront ? 2.4 : 0.9 });
+      builder.box({ size: [0.52, 0.3, 0.08], bevel: 0.03, at: [side * 0.72, 1.2, -0.11], color: "#1b2230" });
+      builder.tube({ radius: 0.17, height: 0.1, sides: 14, turn: [Math.PI / 2, 0, 0], at: [side * 0.72, 1.2, -0.08], color: isFront ? "#fff6d8" : "#ff5a5a", glow: isFront ? 2.6 : 1 });
+      builder.box({ size: [0.2, 0.08, 0.08], at: [side * 0.72, 1.02, -0.08], color: isFront ? "#ffb52e" : "#ff5a5a", glow: isFront ? 1 : 0.6 });
     }
     return builder.build();
   }
@@ -2688,7 +3131,9 @@ var Tramlight = (() => {
   var sharedUniforms = {
     worldBend: { value: new THREE6.Vector2(0, 11e-4) },
     nightAmount: { value: 0 },
-    clock: { value: 0 }
+    clock: { value: 0 },
+    wetness: { value: 0 },
+    dapple: { value: 0 }
   };
   function installWorldBend() {
     const chunks = THREE6.ShaderChunk;
@@ -2704,7 +3149,7 @@ var Tramlight = (() => {
   }
   var fragmentHelpers = `
 varying vec2 vSurface; varying vec3 vPlace; varying vec3 vFacing;
-uniform float nightAmount; uniform float clock;
+uniform float nightAmount; uniform float clock; uniform float wetness; uniform float dapple;
 float hashAt(vec2 cell) { vec3 mixed = fract(vec3(cell.xyx) * 0.1031); mixed += dot(mixed, mixed.yzx + 33.33); return fract((mixed.x + mixed.y) * mixed.z); }
 float noiseAt(vec2 place) { vec2 cell = floor(place); vec2 inside = fract(place); inside = inside * inside * (3.0 - 2.0 * inside);
   return mix(mix(hashAt(cell), hashAt(cell + vec2(1, 0)), inside.x), mix(hashAt(cell + vec2(0, 1)), hashAt(cell + vec2(1, 1)), inside.x), inside.y); }
@@ -2732,20 +3177,57 @@ if (vSurface.y > 0.5) {
   } else if (vSurface.y < 3.5) {
     float swell = noiseAt(vPlace.xz * vec2(0.35, 0.8) + clock * 0.5) + noiseAt(vPlace.xz * vec2(0.9, 1.7) - clock * 0.4) * 0.5;
     diffuseColor.rgb *= 0.72 + swell * 0.38; extraGlow += vec3(0.7, 0.9, 1.0) * smoothstep(1.17, 1.32, swell) * 0.35; surfaceRoughness = 0.22;
-  } else {
+  } else if (vSurface.y < 4.5) {
     float grain = noiseAt(vPlace.xy * vec2(0.25, 1.6)) * 0.55 + noiseAt(vPlace.zy * vec2(0.5, 2.6)) * 0.45;
     diffuseColor.rgb *= 0.74 + grain * 0.5;
+  } else if (vSurface.y < 5.5) {
+    float speck = noiseAt(vPlace.xz * 14.0) * 0.35 + noiseAt(vPlace.xz * 1.7) * 0.65;
+    diffuseColor.rgb *= 0.86 + speck * 0.24;
+  } else {
+    float leafy = noiseAt(vPlace.xz * 1.9 + vPlace.y * 1.3) * 0.55 + noiseAt(vPlace.xy * 5.3 + vPlace.z * 4.1) * 0.45;
+    diffuseColor.rgb *= 0.56 + leafy * 0.82;
+    diffuseColor.rgb += vec3(0.05, 0.09, 0.0) * smoothstep(0.62, 0.9, leafy);
+    surfaceRoughness = 0.82;
   }
+}
+float upward = smoothstep(0.55, 0.95, vFacing.y);
+#ifdef GROUND_SHADE
+if (abs(vFacing.y) < 0.4) diffuseColor.rgb *= mix(0.66, 1.0, smoothstep(-0.5, 2.4, vPlace.y));
+if (wetness > 0.0 && upward > 0.0 && vSurface.x < 0.05 && (vSurface.y < 2.5 || vSurface.y > 3.5)) {
+  float puddle = smoothstep(0.4, 0.62, noiseAt(vPlace.xz * 0.6));
+  float sheen = wetness * upward * (0.3 + 0.7 * puddle);
+  surfaceRoughness = mix(surfaceRoughness < 0.0 ? 0.68 : surfaceRoughness, 0.16, sheen);
+  diffuseColor.rgb *= 1.0 - 0.3 * sheen;
+}
+#endif
+if (dapple > 0.0) {
+  float leafShade = noiseAt(vPlace.xz * 0.45 + clock * 0.06) * 0.6 + noiseAt(vPlace.xz * 1.4 - clock * 0.09) * 0.4;
+  diffuseColor.rgb *= mix(1.0, 0.5 + smoothstep(0.36, 0.62, leafShade), dapple * (0.35 + 0.65 * upward));
+}
+`;
+  var bumpCode = `
+if (vSurface.y > 1.5 && (vSurface.y < 2.5 || vSurface.y > 3.5) && (vSurface.y < 4.5 || vSurface.y > 5.5)) {
+  vec3 spot = vPlace * (vSurface.y > 5.5 ? 2.6 : 6.0);
+  float lift = noiseAt(spot.xz + spot.y * 1.7) + noiseAt(spot.zy * 2.3 + spot.x) * 0.5;
+  vec3 sigmaX = normalize(dFdx(-vViewPosition)); vec3 sigmaY = normalize(dFdy(-vViewPosition));
+  vec3 firstCross = cross(sigmaY, normal); vec3 secondCross = cross(normal, sigmaX);
+  float spread = dot(sigmaX, firstCross);
+  float strength = 1.5 * min(1.0, 6.0 / max(0.5, length(vViewPosition)));
+  vec3 slope = sign(spread) * (dFdx(lift) * firstCross + dFdy(lift) * secondCross) * strength;
+  normal = normalize(abs(spread) * normal - slope);
 }
 `;
   function createWorldMaterial(options = {}) {
-    const material = new THREE6.MeshStandardMaterial({ vertexColors: true, roughness: 0.68, metalness: 0.04, ...options });
+    const { hasGroundShade = false, ...settings } = options;
+    const material = new THREE6.MeshStandardMaterial({ vertexColors: true, roughness: 0.68, metalness: 0.04, ...settings });
+    if (hasGroundShade) material.defines = { ...material.defines, GROUND_SHADE: "" };
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, sharedUniforms);
       shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 surface; varying vec2 vSurface; varying vec3 vPlace; varying vec3 vFacing;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvSurface = surface; vPlace = position; vFacing = normal;");
       shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>
 ${fragmentHelpers}`).replace("#include <color_fragment>", `#include <color_fragment>
-${surfaceCode}`).replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nif (surfaceRoughness >= 0.0) roughnessFactor = surfaceRoughness;").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += extraGlow;");
+${surfaceCode}`).replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+${bumpCode}`).replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nif (surfaceRoughness >= 0.0) roughnessFactor = surfaceRoughness;").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += extraGlow;");
     };
     return material;
   }
@@ -2826,7 +3308,7 @@ ${surfaceCode}`).replace("#include <roughnessmap_fragment>", "#include <roughnes
   var qualities = {
     fast: { pixelRatio: 1, shadowSize: 0, isBloomOn: false, detailDistance: 80 },
     balanced: { pixelRatio: 1.5, shadowSize: 1024, isBloomOn: false, detailDistance: 130 },
-    high: { pixelRatio: 2, shadowSize: 2048, isBloomOn: true, detailDistance: 220 }
+    high: { pixelRatio: 2, shadowSize: 4096, isBloomOn: true, detailDistance: 220 }
   };
   var visibleChunks = 11;
   var trainTints = ["#ff6f52", "#3f9fe0", "#ffc145", "#3fb98a", "#a07bf0"].map((value) => new THREE8.Color(value));
@@ -2875,21 +3357,33 @@ ${surfaceCode}`).replace("#include <roughnessmap_fragment>", "#include <roughnes
       this.renderer.shadowMap.type = THREE8.PCFSoftShadowMap;
       this.renderer.info.autoReset = false;
       this.scene.fog = this.fog;
-      this.material = createWorldMaterial();
+      this.material = createWorldMaterial({ hasGroundShade: true });
       this.sun.position.set(-17, 30, 15);
-      this.sun.target.position.set(0, 0, -17);
-      this.sun.shadow.camera.left = -34;
-      this.sun.shadow.camera.right = 34;
-      this.sun.shadow.camera.top = 34;
-      this.sun.shadow.camera.bottom = -34;
+      this.sun.target.position.set(0, 0, -15);
+      this.sun.shadow.camera.left = -27;
+      this.sun.shadow.camera.right = 27;
+      this.sun.shadow.camera.top = 27;
+      this.sun.shadow.camera.bottom = -27;
       this.sun.shadow.camera.near = 1;
-      this.sun.shadow.camera.far = 95;
-      this.sun.shadow.bias = -6e-4;
-      this.sun.shadow.normalBias = 0.04;
+      this.sun.shadow.camera.far = 170;
+      this.sun.shadow.bias = -35e-5;
+      this.sun.shadow.normalBias = 0.03;
+      this.sun.shadow.radius = 2.4;
+      this.sun.shadow.blurSamples = 12;
+      this.pmrem = new THREE8.PMREMGenerator(this.renderer);
+      this.environmentScene = new THREE8.Scene();
+      this.environmentGround = new THREE8.Mesh(new THREE8.CircleGeometry(60, 24), new THREE8.MeshBasicMaterial({ color: "#555555" }));
+      this.environmentGround.rotation.x = -Math.PI / 2;
+      this.environmentGround.position.y = -1.5;
+      this.environmentTarget = null;
+      this.environmentKey = -1;
       this.rim.position.set(8, 9, -16);
       this.scene.add(this.sun, this.sun.target, this.fill, this.rim, this.particles.points);
       this.sky = this.createSky();
       this.scene.add(this.sky);
+      const skyCopy = new THREE8.Mesh(new THREE8.SphereGeometry(40, 24, 16), this.sky.material);
+      skyCopy.frustumCulled = false;
+      this.environmentScene.add(skyCopy, this.environmentGround);
       this.tunnelShapes = [buildTunnelChunk(true), buildTunnelChunk(false)];
       for (let index = 0; index < visibleChunks; index += 1) {
         const chunk = { body: new THREE8.Mesh(this.tunnelShapes[1].body, this.material), detail: new THREE8.Mesh(this.tunnelShapes[1].detail, this.material) };
@@ -2916,7 +3410,7 @@ ${surfaceCode}`).replace("#include <roughnessmap_fragment>", "#include <roughnes
       const shapes = buildProps();
       for (const name of Object.keys(shapes)) {
         const isTrain = name === "trainFront" || name === "trainCar";
-        const mesh = new THREE8.InstancedMesh(shapes[name], isTrain ? createWorldMaterial({ roughness: 0.36, metalness: 0.12 }) : this.material, amounts[name]);
+        const mesh = new THREE8.InstancedMesh(shapes[name], isTrain ? createWorldMaterial({ roughness: 0.3, metalness: 0.28, hasGroundShade: true }) : this.material, amounts[name]);
         mesh.instanceMatrix.setUsage(THREE8.DynamicDrawUsage);
         mesh.setColorAt(0, white);
         for (let index = 0; index < amounts[name]; index += 1) mesh.setColorAt(index, white);
@@ -3022,7 +3516,7 @@ ${surfaceCode}`).replace("#include <roughnessmap_fragment>", "#include <roughnes
     worldAt(chunk) {
       if (chunk < this.originChunk) return { world: this.startWorld, chunkInWorld: -1 };
       const passed = chunk - this.originChunk;
-      return { world: (this.startWorld + Math.floor(passed / chunksPerWorld)) % worldCount, chunkInWorld: passed % chunksPerWorld };
+      return { world: routeStep(this.startWorld, Math.floor(passed / chunksPerWorld)), chunkInWorld: passed % chunksPerWorld };
     }
     react(event, simulation) {
       const { runner } = simulation;
@@ -3034,7 +3528,9 @@ ${surfaceCode}`).replace("#include <roughnessmap_fragment>", "#include <roughnes
       if (event === "land") {
         this.character.land();
         this.isFlipping = false;
-        this.particles.emit({ ...at, y: at.y + 0.1, colors: ["#e8e2d6", "#c9c4ba"], count: 9, speed: 2.4, size: 0.4, seconds: 0.4, gravity: 1 });
+        const impact = Math.max(0, runner.impact - 12);
+        if (impact > 4) this.chase.shake(Math.min(0.32, impact * 0.016));
+        this.particles.emit({ ...at, y: at.y + 0.1, colors: ["#e8e2d6", "#c9c4ba"], count: Math.round(7 + impact * 0.7), speed: 2.2 + impact * 0.09, size: 0.4, seconds: 0.4, gravity: 1 });
       }
       if (event === "token") this.particles.emit({ ...at, y: at.y + 1, colors: ["#ffd23f", "#fff3c4"], count: 6, speed: 3.4, size: 0.18, seconds: 0.35, rise: 1.5 });
       if (event === "power") this.particles.emit({ ...at, y: at.y + 1, colors: ["#c8f04b", "#ffffff", "#2fd6ff"], count: 34, speed: 6, size: 0.26, seconds: 0.6, rise: 2 });
@@ -3100,9 +3596,11 @@ ${surfaceCode}`).replace("#include <roughnessmap_fragment>", "#include <roughnes
       const tunnelStart = chunksPerWorld - tunnelChunks;
       const change = Math.min(1, Math.max(0, (along - tunnelStart - 0.6) / (tunnelChunks - 1.6)));
       const inTunnel = Math.min(1, Math.max(0, Math.min(along - tunnelStart + 0.25, chunksPerWorld - along) * 2.4));
-      this.worldNow = change > 0.5 ? (world + 1) % worldCount : world;
-      const from = this.isNight ? worlds[world].night : worlds[world].day;
-      const next = worlds[(world + 1) % worldCount];
+      this.worldNow = change > 0.5 ? routeStep(world, 1) : world;
+      const here = worlds[world];
+      const from = this.isNight ? here.night : here.day;
+      const next = worlds[routeStep(world, 1)];
+      const blendOf = (pick) => pick(here) + (pick(next) - pick(here)) * change;
       const to = this.isNight ? next.night : next.day;
       const mix = (pick) => pick(from) + (pick(to) - pick(from)) * change;
       const tint = (target, pick) => target.set(pick(from)).lerp(this.tones.other.set(pick(to)), change);
@@ -3114,6 +3612,10 @@ ${surfaceCode}`).replace("#include <roughnessmap_fragment>", "#include <roughnes
       tint(this.fill.color, (palette) => palette.fillSky);
       tint(this.fill.groundColor, (palette) => palette.fillGround);
       this.fill.intensity = mix((palette) => palette.fillPower) * (1 - inTunnel * 0.12);
+      this.fog.near = blendOf((place2) => place2.fog[0]);
+      this.fog.far = blendOf((place2) => place2.fog[1]);
+      sharedUniforms.wetness.value = blendOf((place2) => place2.wet) * (1 - inTunnel);
+      sharedUniforms.dapple.value = blendOf((place2) => place2.dapple) * (1 - inTunnel) * (this.isNight ? 0.45 : 1);
       this.rim.color.copy(this.tones.horizon);
       this.rim.color.lerp(white, 0.55);
       this.rim.intensity = (isLookingBack ? 2.1 : 0.9) + inTunnel * 0.6;
@@ -3126,6 +3628,18 @@ ${surfaceCode}`).replace("#include <roughnessmap_fragment>", "#include <roughnes
       uniforms.sunTone.value.copy(this.tones.sun);
       uniforms.night.value = mix((palette) => palette.night);
       uniforms.clock.value += seconds;
+      uniforms.sunPlace.value.set(blendOf((place2) => place2.sunAt[0]), blendOf((place2) => place2.sunAt[1]), blendOf((place2) => place2.sunAt[2])).normalize();
+      this.sun.position.copy(this.sun.target.position).addScaledVector(uniforms.sunPlace.value, 75);
+      const environmentKey = world * 100 + (this.isNight ? 50 : 0) + Math.round(change * 2);
+      if (environmentKey !== this.environmentKey) {
+        this.environmentKey = environmentKey;
+        this.environmentGround.material.color.copy(this.fill.groundColor).multiplyScalar(0.5);
+        const target = this.pmrem.fromScene(this.environmentScene, 0, 0.1, 100);
+        this.environmentTarget?.dispose();
+        this.environmentTarget = target;
+        this.scene.environment = target.texture;
+      }
+      this.scene.environmentIntensity = (this.isNight ? 0.8 : 0.62) * (1 - inTunnel * 0.7);
       const share = chunkInWorld < 0 ? 0.25 : Math.min(1, along / tunnelStart);
       this.landmarks.forEach(({ group, spin, axis }, index) => {
         group.visible = index === this.worldNow;
@@ -3144,7 +3658,7 @@ ${surfaceCode}`).replace("#include <roughnessmap_fragment>", "#include <roughnes
         const mesh = props[options.name];
         if (mesh.count >= mesh.instanceMatrix.count) return;
         placement.position.set(options.x, options.y, options.z);
-        placement.rotation.set(0, options.turn ?? 0, options.roll ?? 0);
+        placement.rotation.set(options.pitch ?? 0, options.turn ?? 0, options.roll ?? 0);
         placement.updateMatrix();
         mesh.setMatrixAt(mesh.count, placement.matrix);
         if (options.tint !== void 0) mesh.setColorAt(mesh.count, trainTints[options.tint]);
@@ -3157,13 +3671,17 @@ ${surfaceCode}`).replace("#include <roughnessmap_fragment>", "#include <roughnes
         const x = obstacleX(obstacle, distance);
         const z = distance - front;
         if (obstacle.kind === "train") {
-          const rattle = obstacle.motion === "oncoming" ? Math.sin(clock * 34 + obstacle.start) * 0.012 : 0;
+          const isMoving = obstacle.motion === "oncoming";
           const cars = Math.round(obstacle.length / train.carLength);
           for (let car = 0; car < cars; car += 1) {
-            put({ name: car === 0 && obstacle.motion === "oncoming" ? "trainFront" : "trainCar", x: x + rattle, y: 0, z: z - car * train.carLength, tint: obstacle.tint });
+            const phase = obstacle.start + car * 0.9;
+            const hunting = isMoving ? Math.sin(clock * 31 + phase) * 0.01 : 0;
+            const sway = isMoving ? Math.sin(clock * 2.3 + phase) * 0.013 : 0;
+            const bounce = isMoving ? Math.abs(Math.sin(clock * 10.5 + phase * 1.7)) * 0.016 : 0;
+            put({ name: car === 0 && isMoving ? "trainFront" : "trainCar", x: x + hunting, y: bounce, z: z - car * train.carLength, roll: sway, tint: obstacle.tint });
           }
         } else if (obstacle.kind === "ramp") put({ name: "ramp", x, y: 0, z, tint: obstacle.tint });
-        else if (obstacle.kind === "cart") put({ name: "cart", x, y: 0.06 + Math.sin(clock * 5) * 0.05, z, roll: (obstacleX(obstacle, distance + 1) - x) * -0.5 });
+        else if (obstacle.kind === "cart") put({ name: "cart", x, y: 0.06 + Math.sin(clock * 5 + obstacle.start) * 0.05, z, roll: (obstacleX(obstacle, distance + 1) - x) * -0.7, pitch: Math.cos(clock * 5 + obstacle.start) * 0.03 });
         else put({ name: obstacle.kind, x, y: 0, z });
       }
       for (const token of simulation.tokens) {
@@ -3348,6 +3866,8 @@ ${surfaceCode}`).replace("#include <roughnessmap_fragment>", "#include <roughnes
       this.boxes.geometry.attributes.position.needsUpdate = true;
     }
     dispose() {
+      this.environmentTarget?.dispose();
+      this.pmrem.dispose();
       this.renderer.dispose();
     }
   };
@@ -3360,7 +3880,7 @@ ${surfaceCode}`).replace("#include <roughnessmap_fragment>", "#include <roughnes
     const next = generator.guide[0];
     if (!next) return;
     const ahead = next.distance - runner.distance;
-    if (next.lane !== runner.lane && runner.laneElapsed >= 0.17 && ahead < runner.speed * 0.4) {
+    if (next.lane !== runner.lane && runner.laneElapsed >= 0.14 && ahead < runner.speed * 0.4) {
       simulation.input(next.lane < runner.lane ? "left" : "right");
     }
     if (next.action === "jump" && runner.isGrounded && ahead < runner.speed * 0.28) simulation.input("jump");
@@ -3704,7 +4224,7 @@ ${surfaceCode}`).replace("#include <roughnessmap_fragment>", "#include <roughnes
       try {
         stage = new Stage(canvas);
         for (let world = 0; world < worlds.length; world += 1) {
-          view.setLoading(0.2 + world * 0.18, `Building ${worlds[world].name}`);
+          view.setLoading(0.14 + world * 0.13, `Building ${worlds[world].name}`);
           await nextPaint();
           stage.buildWorld(world);
         }

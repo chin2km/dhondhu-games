@@ -18,6 +18,7 @@ export interface GameDef {
 export const GAMES: GameDef[] = [
   { id: 'tramlight', title: 'Tramlight', tagline: 'Run, jump and slide past the trams!', icon: '🚋', accent: 'var(--mint)', tag: 'Runner', playable: true, arcade: true },
   { id: 'haymaker-gp', title: 'Haymaker GP', tagline: 'Race karts, drift and use fun items!', icon: '🏁', accent: 'var(--berry)', tag: 'Racing', playable: true, arcade: true },
+  { id: 'dustline', title: 'Dustline', tagline: 'Drive fast cars, drift and win races!', icon: '🏜️', accent: 'var(--sun)', tag: 'Racing', playable: true, arcade: true },
   { id: 'ember-hop', title: 'Ember Hop', tagline: 'Help the little dragon hop and duck!', icon: '🐲', accent: 'var(--sun)', tag: 'Jumping', playable: true, arcade: true },
   { id: '2048', title: '2048', tagline: 'Slide the tiles. Match the same numbers!', icon: '🧮', accent: 'var(--sky)', tag: 'Numbers', playable: true, arcade: true },
   { id: 'triplet', title: 'Triplet', tagline: 'Slide the cards: 1 and 2 make 3!', icon: '🃏', accent: 'var(--grape)', tag: 'Numbers', playable: true, arcade: true },
