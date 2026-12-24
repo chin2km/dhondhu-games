@@ -90,11 +90,13 @@ and calls `onWin()` when the round is complete (the host awards a win bonus + co
 
 ## Arcade games
 
-Tramlight, Haymaker GP, Dustline, Ember Hop, 2048 and Triplet are self-contained pages in
+Tramlight, Haymaker GP, Dustline, Sundown Glide, Ember Hop, 2048 and Triplet are self-contained pages in
 `public/arcade/<id>/`. They open in an iframe at `#/arcade/<id>`, so nothing is downloaded
 until one is opened. They keep their own scores and sound settings, and don't use stars,
 worlds or sizes. To add one, drop in its folder and add a card to `src/data/games.ts` with
 `arcade: true`.
+
+Sundown Glide is written by hand in `game.js` and shares Tramlight's `three.js`.
 
 ## Adding a new game
 
