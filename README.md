@@ -96,7 +96,10 @@ until one is opened. They keep their own scores and sound settings, and don't us
 worlds or sizes. To add one, drop in its folder and add a card to `src/data/games.ts` with
 `arcade: true`.
 
-Sundown Glide is written by hand in `game.js` and shares Tramlight's `three.js`.
+Sundown Glide is written by hand as small modules (`main`, `ride`, `rider`, `world`, `view`,
+`sound`). `three.js` there is three 0.170 with its loaders, bundled with esbuild. Its models,
+textures and skies are scans from [Poly Haven](https://polyhaven.com) and the riders are based on
+the [MakeHuman](https://github.com/makehumancommunity/makehuman) body, both CC0.
 
 ## Adding a new game
 
